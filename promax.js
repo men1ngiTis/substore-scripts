@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-11-28.4'
+yaml['x-promax-script-version'] = '2026-11-28.5'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -21,8 +21,8 @@ let nodes = await produceArtifact({
   platform: 'ClashMeta',
   produceType: 'internal'
 })
-// 两个 SS 只作链式落地，不进普通节点池
-nodes = nodes.filter(p => !/SS美国落地|ss-landing/.test(p.name))
+// 两个 SS 只作链式落地，不进普通节点池（名字 = 两台面板的 SS 节点名，2026-11-28 统一命名）
+nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS/.test(p.name))
 // 组合订阅会给节点名加国旗前缀，逐个订阅取到的名字没有——按去前缀的名字建对照表
 const stripFlag = n => n.replace(/^[^\p{L}\p{N}]+/u, '')
 const poolByBare = new Map(nodes.map(p => [stripFlag(p.name), p.name]))
