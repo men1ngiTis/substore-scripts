@@ -1,0 +1,93 @@
+// ===== ProMax 底板 + 个人定制 =====
+// 仓库：github.com/men1ngiTis/substore-scripts/promax.js（Sub-Store 文件 promax 以链接模式拉取本脚本）
+// 底板：HenryChiao/MIHOMO_YAMLS 的 MihomoProMax.yaml（远程文件，自动跟更新）
+// 节点来自组合订阅 clash（两台面板 + 两个机场）；每次拉取重新套用，底板更新不影响这里的改动
+// 敏感值（两个 SS 的组合密码、UR 的令牌域名）不在本文件里，存在 Sub-Store 操作符的 $arguments 中
+const A = $arguments || {}
+if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
+  throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
+}
+const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
+yaml['x-promax-script-version'] = '2026-11-28.3'
+
+// 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
+delete yaml.listeners
+
+// 2) 节点改为从组合订阅内嵌注入，删掉底板的 proxy-providers 占位符
+delete yaml['proxy-providers']
+let nodes = await produceArtifact({
+  type: 'collection',
+  name: 'clash',
+  platform: 'ClashMeta',
+  produceType: 'internal'
+})
+// 两个 SS 只作链式落地，不进普通节点池
+nodes = nodes.filter(p => !/SS美国落地|ss-landing/.test(p.name))
+// 组合订阅会给节点名加国旗前缀，逐个订阅取到的名字没有——按去前缀的名字建对照表
+const stripFlag = n => n.replace(/^[^\p{L}\p{N}]+/u, '')
+const poolByBare = new Map(nodes.map(p => [stripFlag(p.name), p.name]))
+
+// 3) 三个链式落地，前置统一走「全球手动」（在里面任选前置）
+const landings = [
+  { name: '链式落地-老VPS', type: 'ss', server: 'no.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOldPassword, udp: true, 'dialer-proxy': '全球手动' },
+  { name: '链式落地-YINNET', type: 'ss', server: 'us.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssYinnetPassword, udp: true, 'dialer-proxy': '全球手动' },
+  { name: '链式落地-UR', type: 'http', server: A.urServer, port: A.urPort || 7149, tls: true, 'dialer-proxy': '全球手动' }
+]
+yaml.proxies = [...nodes, ...landings]
+
+// 4) 策略组：我的链式（只放三个落地+直连）、自建VPS（两台自建机的节点）
+yaml['proxy-groups'] ??= []
+const groups = yaml['proxy-groups']
+// 自建节点名单：按订阅逐个取节点名，再与节点池求交集（SS 已被过滤掉，不会混进来）
+const ownNames = []
+for (const sub of ['LA1', 'LA4', 'LA5', 'YINNET']) {
+  const subNodes = await produceArtifact({
+    type: 'subscription',
+    name: sub,
+    platform: 'ClashMeta',
+    produceType: 'internal'
+  })
+  for (const p of subNodes) {
+    const hit = poolByBare.get(stripFlag(p.name))
+    if (hit && !ownNames.includes(hit)) ownNames.push(hit)
+  }
+}
+if (ownNames.length && !groups.some(g => g.name === '自建VPS')) {
+  groups.unshift({ name: '自建VPS', type: 'select', proxies: ownNames })
+}
+if (!groups.some(g => g.name === '我的链式')) {
+  groups.unshift({ name: '我的链式', type: 'select', proxies: ['链式落地-老VPS', '链式落地-YINNET', '链式落地-UR', 'DIRECT'] })
+}
+// 落地节点不进任何 include-all 自动分组，防自环和误选
+groups.forEach(g => {
+  if (g['include-all']) g['exclude-filter'] = (g['exclude-filter'] ? g['exclude-filter'] + '|' : '') + '链式落地'
+})
+// 把「我的链式」挂到「默认代理」最前面
+const main = groups.find(g => g.name === '默认代理')
+if (main && Array.isArray(main.proxies) && !main.proxies.includes('我的链式')) main.proxies.unshift('我的链式')
+// 「默认代理」组本身排到组列表最开头
+const di = groups.findIndex(g => g.name === '默认代理')
+if (di > 0) groups.unshift(groups.splice(di, 1)[0])
+// 「全球手动」里加上「默认代理」（链式落地的前置可以直接用默认代理当前选中的线路）
+const gm = groups.find(g => g.name === '全球手动')
+if (gm) {
+  if (!Array.isArray(gm.proxies)) gm.proxies = []
+  if (!gm.proxies.includes('默认代理')) gm.proxies.unshift('默认代理')
+}
+// 防环：底板里「默认代理」「故障转移」的成员都含「全球手动」，与上面这条会组成环（mihomo 直接拒绝整份配置）——把这两处的「全球手动」选项去掉（组本身还在，列表里可直接打开）
+for (const host of ['默认代理', '故障转移']) {
+  const hg = groups.find(g => g.name === host)
+  if (hg && Array.isArray(hg.proxies)) hg.proxies = hg.proxies.filter(n => n !== '全球手动')
+}
+
+// 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些，全部走默认代理）
+const myRules = [
+  'IP-CIDR,96.44.177.105/32,默认代理,no-resolve',
+  'PROCESS-NAME,比特浏览器.exe,默认代理',
+  'PROCESS-NAME,CefViewWing.exe,默认代理',
+  'PROCESS-NAME,MuMuNxDevice.exe,默认代理',
+  'DOMAIN-SUFFIX,infini.money,默认代理'
+]
+yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
+
+$content = ProxyUtils.yaml.dump(yaml)
