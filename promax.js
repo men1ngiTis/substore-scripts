@@ -2,13 +2,13 @@
 // 仓库：github.com/men1ngiTis/substore-scripts/promax.js（Sub-Store 文件 promax 以链接模式拉取本脚本）
 // 底板：HenryChiao/MIHOMO_YAMLS 的 MihomoProMax.yaml（远程文件，自动跟更新）
 // 节点来自组合订阅 clash（两台面板 + 两个机场）；每次拉取重新套用，底板更新不影响这里的改动
-// 敏感值（两个 SS 的组合密码、UR 的令牌域名）不在本文件里，存在 Sub-Store 操作符的 $arguments 中
+// 敏感值（两个 SS 的组合密码、UR 的令牌域名）不在本文件里：链接模式下 $arguments 由 Sub-Store 操作符链接的 # 片段（JSON）传入，只存在服务器上
 const A = $arguments || {}
 if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-11-28.3'
+yaml['x-promax-script-version'] = '2026-11-28.4'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
