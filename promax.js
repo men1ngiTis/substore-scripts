@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-11-28.5'
+yaml['x-promax-script-version'] = '2026-11-28.6'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -29,7 +29,7 @@ const poolByBare = new Map(nodes.map(p => [stripFlag(p.name), p.name]))
 
 // 3) 三个链式落地，前置统一走「全球手动」（在里面任选前置）
 const landings = [
-  { name: '链式落地-老VPS', type: 'ss', server: 'no.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOldPassword, udp: true, 'dialer-proxy': '全球手动' },
+  { name: '链式落地-Dedirock', type: 'ss', server: 'no.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOldPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-YINNET', type: 'ss', server: 'us.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssYinnetPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-UR', type: 'http', server: A.urServer, port: A.urPort || 7149, tls: true, 'dialer-proxy': '全球手动' }
 ]
@@ -40,7 +40,7 @@ yaml['proxy-groups'] ??= []
 const groups = yaml['proxy-groups']
 // 自建节点名单：按订阅逐个取节点名，再与节点池求交集（SS 已被过滤掉，不会混进来）
 const ownNames = []
-for (const sub of ['LA1', 'LA4', 'LA5', 'YINNET']) {
+for (const sub of ['LA1', 'YINNET']) {
   const subNodes = await produceArtifact({
     type: 'subscription',
     name: sub,
@@ -56,7 +56,7 @@ if (ownNames.length && !groups.some(g => g.name === '自建VPS')) {
   groups.unshift({ name: '自建VPS', type: 'select', proxies: ownNames })
 }
 if (!groups.some(g => g.name === '我的链式')) {
-  groups.unshift({ name: '我的链式', type: 'select', proxies: ['链式落地-老VPS', '链式落地-YINNET', '链式落地-UR', 'DIRECT'] })
+  groups.unshift({ name: '我的链式', type: 'select', proxies: ['链式落地-Dedirock', '链式落地-YINNET', '链式落地-UR', 'DIRECT'] })
 }
 // 落地节点不进任何 include-all 自动分组，防自环和误选
 groups.forEach(g => {
