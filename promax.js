@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-11-28.6'
+yaml['x-promax-script-version'] = '2026-11-29.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -78,6 +78,12 @@ if (gm) {
 for (const host of ['默认代理', '故障转移']) {
   const hg = groups.find(g => g.name === host)
   if (hg && Array.isArray(hg.proxies)) hg.proxies = hg.proxies.filter(n => n !== '全球手动')
+}
+// 「美国策略」里加上「自建VPS」组（排首位；自建节点本身也会被美国策略的 filter 自动收进，这里是把整组作为一个可选项挂进去，方便一键切到自建组当前选中的节点）
+const usg = groups.find(g => g.name === '美国策略')
+if (usg && groups.some(g => g.name === '自建VPS')) {
+  if (!Array.isArray(usg.proxies)) usg.proxies = []
+  if (!usg.proxies.includes('自建VPS')) usg.proxies.unshift('自建VPS')
 }
 
 // 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些，全部走默认代理）
