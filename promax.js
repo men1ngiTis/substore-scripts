@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-11-29.1'
+yaml['x-promax-script-version'] = '2026-11-29.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -53,7 +53,18 @@ for (const sub of ['LA1', 'YINNET']) {
   }
 }
 if (ownNames.length && !groups.some(g => g.name === '自建VPS')) {
-  groups.unshift({ name: '自建VPS', type: 'select', proxies: ownNames })
+  // 自建版的自动/均衡子组（仿底板的地区子组：隐藏组，成员就是自建节点名单）
+  const ownSubs = [
+    { name: '自建均衡-轮询', type: 'load-balance', strategy: 'round-robin' },
+    { name: '自建均衡-散列', type: 'load-balance', strategy: 'consistent-hashing' },
+    { name: '自建自动', type: 'url-test' }
+  ]
+  for (const s of ownSubs) {
+    if (!groups.some(g => g.name === s.name)) {
+      groups.unshift({ ...s, url: 'https://www.google.com/generate_204', interval: 200, lazy: true, hidden: true, proxies: ownNames })
+    }
+  }
+  groups.unshift({ name: '自建VPS', type: 'select', proxies: ['自建自动', '自建均衡-散列', '自建均衡-轮询', ...ownNames] })
 }
 if (!groups.some(g => g.name === '我的链式')) {
   groups.unshift({ name: '我的链式', type: 'select', proxies: ['链式落地-Dedirock', '链式落地-YINNET', '链式落地-UR', 'DIRECT'] })
