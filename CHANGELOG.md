@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-11-30 · 脚本版本 2026-11-30.1
+- 修复 YouTube「视频能播、评论刷不出来」：底板的 AI 规则集（666OS AI.mrs，内含 googleapis.com 宽泛条目）排在 YouTube 规则集之前，把 YouTube 的信息/评论接口 youtubei.googleapis.com 抢去了「人工智能」组，该组节点不通时评论区无限骨架屏（FlClash 请求列表实测确认）。自定义规则置顶区新增一条 DOMAIN,youtubei.googleapis.com,油管视频，把接口钉回与视频流同一组。
+
 ## 2026-11-29 · 脚本版本 2026-11-29.2
 - 「自建VPS」组加入三个子组（排在节点名单前面）：自建自动（url-test 选最快）、自建均衡-散列（load-balance consistent-hashing）、自建均衡-轮询（load-balance round-robin），仿底板地区子组的做法，均为隐藏组，成员为自建节点名单。
 
