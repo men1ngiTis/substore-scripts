@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-04 · 脚本版本 2026-12-04.6
+- GitHub 钉代理：geosite 数据库把 GitHub 归在 microsoft 类别，底板的 GEOSITE,microsoft,DIRECT 让 github.githubassets.com、avatars.githubusercontent.com 等在国内直连（机主日志实证）。置顶规则新增 GEOSITE,github 与 DOMAIN-SUFFIX github.com / githubusercontent.com / githubassets.com，全部指向「默认代理」；microsoft 本身仍保持直连不变。
+
 ## 2026-12-04 · 脚本版本 2026-12-04.5
 - 「油管视频」组全程去除 Dedirock 出口（机主实测：YouTube 评论接口对 Dedirock 机房 IP 不返回数据，走 YINNET、香港正常）。油管视频的成员全是组、Dedirock 经「美国策略→自建VPS」及各 include-all 美国子组混入，无法直接过滤，故脚本生成一套隐藏的「-油管」克隆组替换其成员：自建子组（自建自动/自建均衡-散列/自建均衡-轮询/自建VPS）只含 YINNET 节点；美国自动/美国均衡-散列/美国均衡-轮询/美国策略的克隆在 exclude-filter 上追加 Dedirock；默认代理/故障转移克隆把成员里的美国策略换成克隆版，且默认代理克隆去掉「我的链式」（落地含 Dedirock 出口）。「全球手动」不克隆（手选节点属明确动作）。油管以外 Dedirock 照常可用。
 

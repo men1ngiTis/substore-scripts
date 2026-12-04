@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-04.5'
+yaml['x-promax-script-version'] = '2026-12-04.6'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -163,13 +163,19 @@ if (yinnetNames.length) {
 //    会把 YouTube 的信息/评论接口 youtubei.googleapis.com 抢去「人工智能」组，节点不通时评论区无限骨架屏，
 //    故单独钉死到「油管视频」组，与视频流同路；
 //    Play 商店同理：play.googleapis.com 等下载接口同样被 AI 规则集抢进「人工智能」组，
-//    2026-12-04 实测连接挂在 0B/s、24 个应用全堵在“等待中”，故整组 Play 域名钉死到「默认代理」）
+//    2026-12-04 实测连接挂在 0B/s、24 个应用全堵在“等待中”，故整组 Play 域名钉死到「默认代理」；
+//    GitHub 同理：geosite 数据库把 GitHub 归在 microsoft 类别里，底板让 microsoft 整体直连，
+//    GitHub 在国内跟着直连等于不可用（2026-12-04 日志实证），故用 GEOSITE,github + 三个域名后缀钉到「默认代理」）
 const myRules = [
   'IP-CIDR,96.44.177.105/32,默认代理,no-resolve',
   'PROCESS-NAME,比特浏览器.exe,默认代理',
   'PROCESS-NAME,CefViewWing.exe,默认代理',
   'PROCESS-NAME,MuMuNxDevice.exe,默认代理',
   'DOMAIN-SUFFIX,infini.money,默认代理',
+  'GEOSITE,github,默认代理',
+  'DOMAIN-SUFFIX,github.com,默认代理',
+  'DOMAIN-SUFFIX,githubusercontent.com,默认代理',
+  'DOMAIN-SUFFIX,githubassets.com,默认代理',
   'DOMAIN,youtubei.googleapis.com,油管视频',
   'DOMAIN,play.googleapis.com,默认代理',
   'DOMAIN,play-lh.googleusercontent.com,默认代理',
