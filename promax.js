@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-04.4'
+yaml['x-promax-script-version'] = '2026-12-04.5'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -95,6 +95,67 @@ const usg = groups.find(g => g.name === '美国策略')
 if (usg && groups.some(g => g.name === '自建VPS')) {
   if (!Array.isArray(usg.proxies)) usg.proxies = []
   if (!usg.proxies.includes('自建VPS')) usg.proxies.unshift('自建VPS')
+}
+
+// 4b) 油管专用通道：YouTube 的评论接口（youtubei）对 Dedirock 的机房出口不返回数据
+//     （2026-12-04 用户实测：走 Dedirock 评论无限骨架屏，走 YINNET、香港都正常），
+//     故给「油管视频」换上一套全程碰不到 Dedirock 的克隆组（全部隐藏，只在油管视频里作选项）：
+//     自建子组只含 YINNET 节点；美国的 include-all 子组克隆时 exclude-filter 追加 Dedirock；
+//     「默认代理」克隆里去掉「我的链式」（三个落地里含 Dedirock 出口）。
+//     「全球手动」不克隆——在里面手选节点是明确动作，不在本次处理范围。
+const ytSfx = '-油管'
+const yinnetNames = ownNames.filter(n => n.includes('YINNET'))
+if (yinnetNames.length) {
+  const ytOwnSubs = [
+    { name: '自建均衡-轮询' + ytSfx, type: 'load-balance', strategy: 'round-robin' },
+    { name: '自建均衡-散列' + ytSfx, type: 'load-balance', strategy: 'consistent-hashing' },
+    { name: '自建自动' + ytSfx, type: 'url-test' }
+  ]
+  for (const s of ytOwnSubs) {
+    if (!groups.some(g => g.name === s.name)) {
+      groups.push({ ...s, url: 'https://www.google.com/generate_204', interval: 200, lazy: true, hidden: true, proxies: yinnetNames })
+    }
+  }
+  if (!groups.some(g => g.name === '自建VPS' + ytSfx)) {
+    groups.push({ name: '自建VPS' + ytSfx, type: 'select', hidden: true, proxies: ['自建自动' + ytSfx, '自建均衡-散列' + ytSfx, '自建均衡-轮询' + ytSfx, ...yinnetNames] })
+  }
+  for (const src of ['美国自动', '美国均衡-散列', '美国均衡-轮询']) {
+    const g = groups.find(x => x.name === src)
+    if (g && !groups.some(x => x.name === src + ytSfx)) {
+      const c = JSON.parse(JSON.stringify(g))
+      c.name = src + ytSfx
+      c['exclude-filter'] = (c['exclude-filter'] ? c['exclude-filter'] + '|' : '') + 'Dedirock'
+      groups.push(c)
+    }
+  }
+  const usSrc = groups.find(x => x.name === '美国策略')
+  if (usSrc && !groups.some(x => x.name === '美国策略' + ytSfx)) {
+    const c = JSON.parse(JSON.stringify(usSrc))
+    c.name = '美国策略' + ytSfx
+    c.hidden = true
+    c.proxies = (c.proxies || []).map(n => n === '自建VPS' ? '自建VPS' + ytSfx : (['美国自动', '美国均衡-散列', '美国均衡-轮询'].includes(n) ? n + ytSfx : n))
+    c['exclude-filter'] = (c['exclude-filter'] ? c['exclude-filter'] + '|' : '') + 'Dedirock'
+    groups.push(c)
+  }
+  for (const src of ['故障转移', '默认代理']) {
+    const g = groups.find(x => x.name === src)
+    if (g && !groups.some(x => x.name === src + ytSfx)) {
+      const c = JSON.parse(JSON.stringify(g))
+      c.name = src + ytSfx
+      c.hidden = true
+      c.proxies = (c.proxies || [])
+        .filter(n => !(src === '默认代理' && n === '我的链式'))
+        .map(n => n === '美国策略' ? '美国策略' + ytSfx : (n === '故障转移' ? '故障转移' + ytSfx : n))
+      groups.push(c)
+    }
+  }
+  const ytGroup = groups.find(x => x.name === '油管视频')
+  if (ytGroup && Array.isArray(ytGroup.proxies)) {
+    ytGroup.proxies = ytGroup.proxies.map(n =>
+      n === '默认代理' ? '默认代理' + ytSfx :
+      n === '故障转移' ? '故障转移' + ytSfx :
+      n === '美国策略' ? '美国策略' + ytSfx : n)
+  }
 }
 
 // 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些走默认代理；
