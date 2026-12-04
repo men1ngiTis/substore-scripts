@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-04 · 脚本版本 2026-12-04.3
+- 新增 SKEET 订阅（skeet.cc.cd，kirochan0804 账号，住宅原生 IP）整批转链式落地：订阅在 Sub-Store 里单独登记为 SKEET（不进 clash 组合订阅），脚本用 produceArtifact 单独产出后逐个改名「链式落地-<地区>」（Hysteria2 版加 -HY2 后缀）并统一挂 dialer-proxy 全球手动，追加进「我的链式」组。首批 8 个：Frankfurt / London / New York / Toronto 各 VLESS + Hysteria2。拉取失败时 try/catch 静默跳过，不影响主配置；include-all 组的 链式落地 exclude-filter 照旧把它们挡在自动分组之外。订阅令牌只存在于 Sub-Store 服务器端，不进仓库。
+
 ## 2026-12-04 · 脚本版本 2026-12-04.2
 - 应机主要求，自定义规则置顶区新增 DOMAIN-SUFFIX,googleapis.cn,默认代理：googleapis.cn 及其全部子域名统一走默认代理。
 

@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-04.2'
+yaml['x-promax-script-version'] = '2026-12-04.3'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -33,7 +33,31 @@ const landings = [
   { name: '链式落地-YINNET', type: 'ss', server: 'us.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssYinnetPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-UR', type: 'http', server: A.urServer, port: A.urPort || 7149, tls: true, 'dialer-proxy': '全球手动' }
 ]
-yaml.proxies = [...nodes, ...landings]
+// 3.2) SKEET 订阅（skeet.cc.cd 住宅节点）整批转链式落地：名字带地区，
+// ² 结尾的是 Hysteria2 版；统一挂 dialer-proxy 全球手动，进「我的链式」组。
+// 拉取失败时静默跳过，绝不拖垮主配置。
+let skeetLandings = []
+try {
+  const skeet = await produceArtifact({
+    type: 'subscription',
+    name: 'SKEET',
+    platform: 'ClashMeta',
+    produceType: 'internal'
+  })
+  const seen = new Set()
+  for (const p of (skeet || [])) {
+    const base = stripFlag(p.name || '')
+    if (!base || seen.has(base)) continue
+    seen.add(base)
+    const isHy2 = p.type === 'hysteria2' || /²$/.test(base)
+    const clean = base.replace(/²$/, '')
+    const node = JSON.parse(JSON.stringify(p))
+    node.name = '链式落地-' + clean + (isHy2 ? '-HY2' : '')
+    node['dialer-proxy'] = '全球手动'
+    skeetLandings.push(node)
+  }
+} catch (e) {}
+yaml.proxies = [...nodes, ...landings, ...skeetLandings]
 
 // 4) 策略组：我的链式（只放三个落地+直连）、自建VPS（两台自建机的节点）
 yaml['proxy-groups'] ??= []
@@ -67,7 +91,7 @@ if (ownNames.length && !groups.some(g => g.name === '自建VPS')) {
   groups.unshift({ name: '自建VPS', type: 'select', proxies: ['自建自动', '自建均衡-散列', '自建均衡-轮询', ...ownNames] })
 }
 if (!groups.some(g => g.name === '我的链式')) {
-  groups.unshift({ name: '我的链式', type: 'select', proxies: ['链式落地-Dedirock', '链式落地-YINNET', '链式落地-UR', 'DIRECT'] })
+  groups.unshift({ name: '我的链式', type: 'select', proxies: [...landings.map(l => l.name), ...skeetLandings.map(s => s.name), 'DIRECT'] })
 }
 // 落地节点不进任何 include-all 自动分组，防自环和误选
 groups.forEach(g => {
