@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-11-30.1'
+yaml['x-promax-script-version'] = '2026-12-04.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -100,14 +100,21 @@ if (usg && groups.some(g => g.name === '自建VPS')) {
 // 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些走默认代理；
 //    youtubei 例外：底板的 AI 规则集（666OS AI.mrs，含 googleapis.com 宽泛条目）排在 YouTube 规则集之前，
 //    会把 YouTube 的信息/评论接口 youtubei.googleapis.com 抢去「人工智能」组，节点不通时评论区无限骨架屏，
-//    故单独钉死到「油管视频」组，与视频流同路）
+//    故单独钉死到「油管视频」组，与视频流同路；
+//    Play 商店同理：play.googleapis.com 等下载接口同样被 AI 规则集抢进「人工智能」组，
+//    2026-12-04 实测连接挂在 0B/s、24 个应用全堵在“等待中”，故整组 Play 域名钉死到「默认代理」）
 const myRules = [
   'IP-CIDR,96.44.177.105/32,默认代理,no-resolve',
   'PROCESS-NAME,比特浏览器.exe,默认代理',
   'PROCESS-NAME,CefViewWing.exe,默认代理',
   'PROCESS-NAME,MuMuNxDevice.exe,默认代理',
   'DOMAIN-SUFFIX,infini.money,默认代理',
-  'DOMAIN,youtubei.googleapis.com,油管视频'
+  'DOMAIN,youtubei.googleapis.com,油管视频',
+  'DOMAIN,play.googleapis.com,默认代理',
+  'DOMAIN,play-lh.googleusercontent.com,默认代理',
+  'DOMAIN-SUFFIX,gvt1.com,默认代理',
+  'DOMAIN,voilatile-pa.googleapis.com,默认代理',
+  'DOMAIN,android.clients.google.com,默认代理'
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
 

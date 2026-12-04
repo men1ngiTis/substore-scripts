@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-04 · 脚本版本 2026-12-04.1
+- 修复 Google Play「应用全堵在等待中、一个都下不了」：与 2026-11-30 的 YouTube 评论问题同源——底板 AI 规则集的 googleapis.com 宽泛条目把 Play 的下载接口 play.googleapis.com、voilatile-pa.googleapis.com 也抢去了「人工智能」组（FlClash 请求列表实测：连接挂在 0B/s、只走出 7–9KB 就不动）。自定义规则置顶区新增五条，整组 Play 域名钉回「默认代理」：play.googleapis.com、play-lh.googleusercontent.com（安装包本体）、gvt1.com 后缀（下载跳转）、voilatile-pa.googleapis.com、android.clients.google.com。
+
 ## 2026-11-30 · 脚本版本 2026-11-30.1
 - 修复 YouTube「视频能播、评论刷不出来」：底板的 AI 规则集（666OS AI.mrs，内含 googleapis.com 宽泛条目）排在 YouTube 规则集之前，把 YouTube 的信息/评论接口 youtubei.googleapis.com 抢去了「人工智能」组，该组节点不通时评论区无限骨架屏（FlClash 请求列表实测确认）。自定义规则置顶区新增一条 DOMAIN,youtubei.googleapis.com,油管视频，把接口钉回与视频流同一组。
 
