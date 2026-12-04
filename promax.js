@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-04.1'
+yaml['x-promax-script-version'] = '2026-12-04.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -114,7 +114,8 @@ const myRules = [
   'DOMAIN,play-lh.googleusercontent.com,默认代理',
   'DOMAIN-SUFFIX,gvt1.com,默认代理',
   'DOMAIN,voilatile-pa.googleapis.com,默认代理',
-  'DOMAIN,android.clients.google.com,默认代理'
+  'DOMAIN,android.clients.google.com,默认代理',
+  'DOMAIN-SUFFIX,googleapis.cn,默认代理'
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
 
