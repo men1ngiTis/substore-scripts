@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-04 · 脚本版本 2026-12-04.4
+- 撤下 v2026-12-04.3 加入的 8 个 SKEET 链式落地（机主决定）。实测结论：入口 23.238.37.178 只接国内来源、从洛杉矶前置拨过去超时，链式形态走不通；且服务商后端的住宅出口当时全部拨号超时，直连同样出不了网。转换代码已从脚本移除（git 历史可找回）；SKEET 订阅仍登记在 Sub-Store 里未动，以后服务商恢复了可再加回。
+
 ## 2026-12-04 · 脚本版本 2026-12-04.3
 - 新增 SKEET 订阅（skeet.cc.cd，kirochan0804 账号，住宅原生 IP）整批转链式落地：订阅在 Sub-Store 里单独登记为 SKEET（不进 clash 组合订阅），脚本用 produceArtifact 单独产出后逐个改名「链式落地-<地区>」（Hysteria2 版加 -HY2 后缀）并统一挂 dialer-proxy 全球手动，追加进「我的链式」组。首批 8 个：Frankfurt / London / New York / Toronto 各 VLESS + Hysteria2。拉取失败时 try/catch 静默跳过，不影响主配置；include-all 组的 链式落地 exclude-filter 照旧把它们挡在自动分组之外。订阅令牌只存在于 Sub-Store 服务器端，不进仓库。
 
