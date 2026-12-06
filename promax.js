@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-06.8'
+yaml['x-promax-script-version'] = '2026-12-06.9'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -295,5 +295,13 @@ for (const g of yaml['proxy-groups']) {
   if (Array.isArray(g.proxies)) g.proxies = g.proxies.filter(n => !/^ukwifi$/i.test(n))
 }
 yaml.rules = (yaml.rules || []).filter(r => !/^RULE-SET,ukwifi(,|$)/i.test(r) && !/,ukwifi$/i.test(r))
+
+// 7) 删底板空值的 external-ui-url（2026-12-06 机主 FlClash 截图报错
+//    Error downloading UI: can't download file: Get "": unsupported protocol scheme ""）：
+//    mihomo 拿空地址下载面板 UI 必然失败。external-ui 同样为空一并删；
+//    external-controller / secret 不动。
+for (const k of ['external-ui-url', 'external-ui']) {
+  if (k in yaml && (yaml[k] == null || String(yaml[k]).trim() === '')) delete yaml[k]
+}
 
 $content = ProxyUtils.yaml.dump(yaml)

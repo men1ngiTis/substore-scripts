@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-06 · 脚本版本 2026-12-06.9
+- 修 FlClash 报错「Error downloading UI: can't download file: Get "": unsupported protocol scheme ""」（机主截图）：底板 MihomoProMax.yaml 带空值的 external-ui-url，mihomo 启动时拿空地址去下载面板 UI 必然失败。脚本删除空值（空字符串/纯空白/null）的 external-ui-url，external-ui 若同样为空一并删除；external-controller / secret 不动。
+
 ## 2026-12-06 · 脚本版本 2026-12-06.8
 - 所有 CDN 节点入口加 CF 优选 IP（机主要求）：Dedirock（la/cdn.291855406.xyz）、YINNET（ycdn.291855406.xyz）、甲骨文（jcdn.kirochan0804.cyou）、AWS 新加坡/东京（sgcdn/tkcdn.kirochan.bond）的 XHTTP/WS 节点，server 统一改为 CFST 优选 IP。优选 IP 由脚本每次运行时从 cfdata-results 的 results/ip.txt 拉取最新值（$substore.http.get，5 秒超时），拉不到时回退到 172.64.148.238，CFST 换 IP 后无需改脚本；产出带 x-cf-preferred-ip 标记当前生效 IP。只改入口地址，servername 与 ws/xhttp Host 头保留原 CDN 域名，回源仍按域名分离到各源站；不用 mihomo hosts 映射（会影响域名的一切解析），改 server 只作用于节点本身。直连节点（Reality/HY2/SS）不动，端口不变。
 
