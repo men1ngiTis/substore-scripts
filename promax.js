@@ -158,6 +158,19 @@ if (yinnetNames.length) {
   }
 }
 
+// 4c) 高倍率节点不进自动选择（机主要求）：名字带【2x】【2.5x】【10x】等 ≥2 倍倍率的机场节点，
+//     只留给手动选；所有 url-test / load-balance / fallback 组（模板地区自动/均衡组、油管克隆组都在内）
+//     的 exclude-filter 追加倍率正则。select 手动组不动。正则只匹配整数部分 ≥2 的倍率，
+//     【1.2x】【0.8x】【1x】不受影响，自建节点名无此格式也不会误伤。
+const highRateRe = '【(?:[2-9]|[1-9][0-9]+)(?:\\.[0-9]+)?[xX]】'
+for (const g of groups) {
+  if (['url-test', 'load-balance', 'fallback'].includes(g.type)) {
+    if (!String(g['exclude-filter'] || '').includes(highRateRe)) {
+      g['exclude-filter'] = (g['exclude-filter'] ? g['exclude-filter'] + '|' : '') + highRateRe
+    }
+  }
+}
+
 // 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些走默认代理；
 //    youtubei 例外：底板的 AI 规则集（666OS AI.mrs，含 googleapis.com 宽泛条目）排在 YouTube 规则集之前，
 //    会把 YouTube 的信息/评论接口 youtubei.googleapis.com 抢去「人工智能」组，节点不通时评论区无限骨架屏，
