@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.urServe
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-06.4'
+yaml['x-promax-script-version'] = '2026-12-06.5'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -80,13 +80,12 @@ if (main && Array.isArray(main.proxies) && !main.proxies.includes('我的链式'
 // 「默认代理」组本身排到组列表最开头
 const di = groups.findIndex(g => g.name === '默认代理')
 if (di > 0) groups.unshift(groups.splice(di, 1)[0])
-// 「全球手动」里加上「默认代理」（链式落地的前置可以直接用默认代理当前选中的线路）
+// 「全球手动」成员里不能有「默认代理」：链式落地的 dialer-proxy 是全球手动，
+// 全球手动选默认代理、默认代理选我的链式→链式落地时成环（2026-12-06 机主 FlClash 日志实证
+// dialer-proxy loop，规则集 provider 拉取全 EOF）。底板若自带也过滤掉。
 const gm = groups.find(g => g.name === '全球手动')
-if (gm) {
-  if (!Array.isArray(gm.proxies)) gm.proxies = []
-  if (!gm.proxies.includes('默认代理')) gm.proxies.unshift('默认代理')
-}
-// 防环：底板里「默认代理」「故障转移」的成员都含「全球手动」，与上面这条会组成环（mihomo 直接拒绝整份配置）——把这两处的「全球手动」选项去掉（组本身还在，列表里可直接打开）
+if (gm && Array.isArray(gm.proxies)) gm.proxies = gm.proxies.filter(n => n !== '默认代理')
+// 防环：底板里「默认代理」「故障转移」的成员都含「全球手动」，同样可能经我的链式成环——把这两处的「全球手动」选项去掉（组本身还在，列表里可直接打开）
 for (const host of ['默认代理', '故障转移']) {
   const hg = groups.find(g => g.name === host)
   if (hg && Array.isArray(hg.proxies)) hg.proxies = hg.proxies.filter(n => n !== '全球手动')
