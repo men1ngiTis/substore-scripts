@@ -1,14 +1,14 @@
 // ===== ProMax 底板 + 个人定制 =====
 // 仓库：github.com/men1ngiTis/substore-scripts/promax.js（Sub-Store 文件 promax 以链接模式拉取本脚本）
 // 底板：HenryChiao/MIHOMO_YAMLS 的 MihomoProMax.yaml（远程文件，自动跟更新）
-// 节点来自组合订阅 clash（三台面板 + 两个机场）；每次拉取重新套用，底板更新不影响这里的改动
-// 敏感值（三个 SS 的组合密码、UR 的令牌域名）不在本文件里：链接模式下 $arguments 由 Sub-Store 操作符链接的 # 片段（JSON）传入，只存在服务器上
+// 节点来自组合订阅 clash（五台自建面板 + 两个机场）；每次拉取重新套用，底板更新不影响这里的改动
+// 敏感值（五个 SS 的组合密码、UR 的令牌域名）不在本文件里：链接模式下 $arguments 由 Sub-Store 操作符链接的 # 片段（JSON）传入，只存在服务器上
 const A = $arguments || {}
-if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.urServer) {
-  throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / urServer')
+if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSgPassword || !A.ssAwsTkPassword || !A.urServer) {
+  throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-06.5'
+yaml['x-promax-script-version'] = '2026-12-06.6'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -21,27 +21,30 @@ let nodes = await produceArtifact({
   platform: 'ClashMeta',
   produceType: 'internal'
 })
-// 三个 SS 只作链式落地，不进普通节点池（名字 = 三台面板的 SS 节点名，2026-11-28 统一命名）
-nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS|日本大阪-Oracle-SS/.test(p.name))
+// 五个 SS 只作链式落地，不进普通节点池（名字 = 五台面板的 SS 节点名，2026-11-28 统一命名）
+nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS|日本大阪-Oracle-SS|新加坡-AWS-SS|日本东京-AWS-SS/.test(p.name))
 // 组合订阅会给节点名加国旗前缀，逐个订阅取到的名字没有——按去前缀的名字建对照表
 const stripFlag = n => n.replace(/^[^\p{L}\p{N}]+/u, '')
 const poolByBare = new Map(nodes.map(p => [stripFlag(p.name), p.name]))
 
-// 3) 四个链式落地，前置统一走「全球手动」（在里面任选前置）
+// 3) 六个链式落地，前置统一走「全球手动」（在里面任选前置）
 const landings = [
   { name: '链式落地-Dedirock', type: 'ss', server: 'no.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOldPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-YINNET', type: 'ss', server: 'us.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssYinnetPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-Oracle', type: 'ss', server: 'jp.kirochan0804.cyou', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOraclePassword, udp: true, 'dialer-proxy': '全球手动' },
+  { name: '链式落地-AWS新加坡', type: 'ss', server: 'sg.kirochan.bond', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssAwsSgPassword, udp: true, 'dialer-proxy': '全球手动' },
+  { name: '链式落地-AWS东京', type: 'ss', server: 'tk.kirochan.bond', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssAwsTkPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-UR', type: 'http', server: A.urServer, port: A.urPort || 7149, tls: true, 'dialer-proxy': '全球手动' }
 ]
 yaml.proxies = [...nodes, ...landings]
 
-// 4) 策略组：我的链式（只放四个落地+直连）、自建VPS（三台自建机的节点）
+// 4) 策略组：我的链式（只放六个落地+直连）、自建亚洲 / 自建美国（五台自建机按地区拆分，2026-12-06 机主要求）
 yaml['proxy-groups'] ??= []
 const groups = yaml['proxy-groups']
 // 自建节点名单：按订阅逐个取节点名，再与节点池求交集（SS 已被过滤掉，不会混进来）
-const ownNames = []
-for (const sub of ['LA1', 'YINNET', 'ORACLE']) {
+const ownBySub = {}
+for (const sub of ['LA1', 'YINNET', 'ORACLE', 'AWSSG', 'AWSTK']) {
+  const names = []
   const subNodes = await produceArtifact({
     type: 'subscription',
     name: sub,
@@ -50,23 +53,31 @@ for (const sub of ['LA1', 'YINNET', 'ORACLE']) {
   })
   for (const p of subNodes) {
     const hit = poolByBare.get(stripFlag(p.name))
-    if (hit && !ownNames.includes(hit)) ownNames.push(hit)
+    if (hit && !names.includes(hit)) names.push(hit)
   }
+  ownBySub[sub] = names
 }
-if (ownNames.length && !groups.some(g => g.name === '自建VPS')) {
-  // 自建版的自动/均衡子组（仿底板的地区子组：隐藏组，成员就是自建节点名单）
-  const ownSubs = [
-    { name: '自建均衡-轮询', type: 'load-balance', strategy: 'round-robin' },
-    { name: '自建均衡-散列', type: 'load-balance', strategy: 'consistent-hashing' },
-    { name: '自建自动', type: 'url-test' }
+const dedup = arr => [...new Set(arr)]
+const asiaNames = dedup([...ownBySub.ORACLE, ...ownBySub.AWSSG, ...ownBySub.AWSTK])
+const usNames = dedup([...ownBySub.LA1, ...ownBySub.YINNET])
+const yinnetNames = ownBySub.YINNET
+// 建一个自建组 + 三个隐藏子组（自动/均衡-散列/均衡-轮询，仿底板地区子组）
+function addOwnGroup(name, names) {
+  if (!names.length || groups.some(g => g.name === name)) return
+  const subs = [
+    { name: name + '均衡-轮询', type: 'load-balance', strategy: 'round-robin' },
+    { name: name + '均衡-散列', type: 'load-balance', strategy: 'consistent-hashing' },
+    { name: name + '自动', type: 'url-test' }
   ]
-  for (const s of ownSubs) {
+  for (const s of subs) {
     if (!groups.some(g => g.name === s.name)) {
-      groups.unshift({ ...s, url: 'https://www.google.com/generate_204', interval: 200, lazy: true, hidden: true, proxies: ownNames })
+      groups.unshift({ ...s, url: 'https://www.google.com/generate_204', interval: 200, lazy: true, hidden: true, proxies: names })
     }
   }
-  groups.unshift({ name: '自建VPS', type: 'select', proxies: ['自建自动', '自建均衡-散列', '自建均衡-轮询', ...ownNames] })
+  groups.unshift({ name, type: 'select', proxies: [name + '自动', name + '均衡-散列', name + '均衡-轮询', ...names] })
 }
+addOwnGroup('自建美国', usNames)
+addOwnGroup('自建亚洲', asiaNames)
 if (!groups.some(g => g.name === '我的链式')) {
   groups.unshift({ name: '我的链式', type: 'select', proxies: [...landings.map(l => l.name), 'DIRECT'] })
 }
@@ -90,35 +101,59 @@ for (const host of ['默认代理', '故障转移']) {
   const hg = groups.find(g => g.name === host)
   if (hg && Array.isArray(hg.proxies)) hg.proxies = hg.proxies.filter(n => n !== '全球手动')
 }
-// 「美国策略」里加上「自建VPS」组（排首位；自建节点本身也会被美国策略的 filter 自动收进，这里是把整组作为一个可选项挂进去，方便一键切到自建组当前选中的节点）
+// 「美国策略」里加上「自建美国」组（排首位；自建节点本身也会被美国策略的 filter 自动收进，这里是把整组作为一个可选项挂进去，方便一键切到自建组当前选中的节点）
 const usg = groups.find(g => g.name === '美国策略')
-if (usg && groups.some(g => g.name === '自建VPS')) {
+if (usg && groups.some(g => g.name === '自建美国')) {
   if (!Array.isArray(usg.proxies)) usg.proxies = []
-  if (!usg.proxies.includes('自建VPS')) usg.proxies.unshift('自建VPS')
+  if (!usg.proxies.includes('自建美国')) usg.proxies.unshift('自建美国')
+}
+// 自建亚洲 + 自建美国加进每个策略组（2026-12-06 机主要求：除了美国策略都加；美国策略已有自建美国在首位，不再加自建亚洲）。
+// 范围：非隐藏的 select 型应用/地区策略组 + 故障转移（fallback）；追加在成员末尾，不改变各组默认选中。
+// 不加：全球手动（链式前置，防环）、我的链式、自建亚洲/自建美国自身、直接连接、油管视频（在 4b 加 -油管 克隆版，防 Dedirock 出口混入）、
+//       url-test/load-balance 自动组与隐藏克隆组。自建组内只有节点、不引用其他组，加进任何组都不会成环。
+const ownGroupNames = ['自建亚洲', '自建美国'].filter(n => groups.some(g => g.name === n))
+const skipOwnHosts = new Set(['全球手动', '我的链式', '自建亚洲', '自建美国', '美国策略', '油管视频', '直接连接'])
+for (const g of groups) {
+  if (g.hidden || skipOwnHosts.has(g.name) || g.name.endsWith('-油管')) continue
+  if (g.type !== 'select' && g.name !== '故障转移') continue
+  if (!Array.isArray(g.proxies)) g.proxies = []
+  for (const n of ownGroupNames) {
+    if (!g.proxies.includes(n)) g.proxies.push(n)
+  }
 }
 
 // 4b) 油管专用通道：YouTube 的评论接口（youtubei）对 Dedirock 的机房出口不返回数据
 //     （2026-12-04 用户实测：走 Dedirock 评论无限骨架屏，走 YINNET、香港都正常），
 //     故给「油管视频」换上一套全程碰不到 Dedirock 的克隆组（全部隐藏，只在油管视频里作选项）：
-//     自建子组只含 YINNET 与甲骨文节点；美国的 include-all 子组克隆时 exclude-filter 追加 Dedirock；
-//     「默认代理」克隆里去掉「我的链式」（落地里含 Dedirock 出口）。
+//     自建亚洲-油管含全部亚洲节点（甲骨文/AWS 新加坡/AWS 东京），自建美国-油管只含 YINNET 节点；
+//     美国 include-all 子组克隆时 exclude-filter 追加 Dedirock；「默认代理」克隆里去掉「我的链式」（落地里含 Dedirock 出口）；
+//     各克隆成员里的自建亚洲/自建美国/美国策略/故障转移一律换成克隆版。
 //     「全球手动」不克隆——在里面手选节点是明确动作，不在本次处理范围。
 const ytSfx = '-油管'
-const yinnetNames = ownNames.filter(n => n.includes('YINNET') || n.includes('Oracle'))
-if (yinnetNames.length) {
-  const ytOwnSubs = [
-    { name: '自建均衡-轮询' + ytSfx, type: 'load-balance', strategy: 'round-robin' },
-    { name: '自建均衡-散列' + ytSfx, type: 'load-balance', strategy: 'consistent-hashing' },
-    { name: '自建自动' + ytSfx, type: 'url-test' }
-  ]
-  for (const s of ytOwnSubs) {
-    if (!groups.some(g => g.name === s.name)) {
-      groups.push({ ...s, url: 'https://www.google.com/generate_204', interval: 200, lazy: true, hidden: true, proxies: yinnetNames })
+const ytMap = n => ({
+  '自建亚洲': '自建亚洲' + ytSfx,
+  '自建美国': '自建美国' + ytSfx,
+  '美国策略': '美国策略' + ytSfx,
+  '故障转移': '故障转移' + ytSfx,
+  '默认代理': '默认代理' + ytSfx
+}[n] || n)
+if (asiaNames.length || yinnetNames.length) {
+  function addYtOwnGroup(name, names) {
+    if (!names.length || groups.some(g => g.name === name + ytSfx)) return
+    const subs = [
+      { name: name + '均衡-轮询' + ytSfx, type: 'load-balance', strategy: 'round-robin' },
+      { name: name + '均衡-散列' + ytSfx, type: 'load-balance', strategy: 'consistent-hashing' },
+      { name: name + '自动' + ytSfx, type: 'url-test' }
+    ]
+    for (const s of subs) {
+      if (!groups.some(g => g.name === s.name)) {
+        groups.push({ ...s, url: 'https://www.google.com/generate_204', interval: 200, lazy: true, hidden: true, proxies: names })
+      }
     }
+    groups.push({ name: name + ytSfx, type: 'select', hidden: true, proxies: [name + '自动' + ytSfx, name + '均衡-散列' + ytSfx, name + '均衡-轮询' + ytSfx, ...names] })
   }
-  if (!groups.some(g => g.name === '自建VPS' + ytSfx)) {
-    groups.push({ name: '自建VPS' + ytSfx, type: 'select', hidden: true, proxies: ['自建自动' + ytSfx, '自建均衡-散列' + ytSfx, '自建均衡-轮询' + ytSfx, ...yinnetNames] })
-  }
+  addYtOwnGroup('自建亚洲', asiaNames)
+  addYtOwnGroup('自建美国', yinnetNames)
   for (const src of ['美国自动', '美国均衡-散列', '美国均衡-轮询']) {
     const g = groups.find(x => x.name === src)
     if (g && !groups.some(x => x.name === src + ytSfx)) {
@@ -133,7 +168,7 @@ if (yinnetNames.length) {
     const c = JSON.parse(JSON.stringify(usSrc))
     c.name = '美国策略' + ytSfx
     c.hidden = true
-    c.proxies = (c.proxies || []).map(n => n === '自建VPS' ? '自建VPS' + ytSfx : (['美国自动', '美国均衡-散列', '美国均衡-轮询'].includes(n) ? n + ytSfx : n))
+    c.proxies = (c.proxies || []).map(n => ['美国自动', '美国均衡-散列', '美国均衡-轮询'].includes(n) ? n + ytSfx : ytMap(n))
     c['exclude-filter'] = (c['exclude-filter'] ? c['exclude-filter'] + '|' : '') + 'Dedirock'
     groups.push(c)
   }
@@ -145,16 +180,17 @@ if (yinnetNames.length) {
       c.hidden = true
       c.proxies = (c.proxies || [])
         .filter(n => !(src === '默认代理' && n === '我的链式'))
-        .map(n => n === '美国策略' ? '美国策略' + ytSfx : (n === '故障转移' ? '故障转移' + ytSfx : n))
+        .map(n => ytMap(n))
       groups.push(c)
     }
   }
   const ytGroup = groups.find(x => x.name === '油管视频')
   if (ytGroup && Array.isArray(ytGroup.proxies)) {
-    ytGroup.proxies = ytGroup.proxies.map(n =>
-      n === '默认代理' ? '默认代理' + ytSfx :
-      n === '故障转移' ? '故障转移' + ytSfx :
-      n === '美国策略' ? '美国策略' + ytSfx : n)
+    ytGroup.proxies = ytGroup.proxies.map(n => ytMap(n))
+    // 油管视频也加自建组，但只能加克隆版（原版自建美国含 Dedirock 出口）
+    for (const n of ['自建亚洲' + ytSfx, '自建美国' + ytSfx]) {
+      if (groups.some(x => x.name === n) && !ytGroup.proxies.includes(n)) ytGroup.proxies.push(n)
+    }
   }
 }
 
@@ -182,6 +218,8 @@ for (const g of groups) {
 const myRules = [
   'IP-CIDR,96.44.177.105/32,默认代理,no-resolve',
   'IP-CIDR,216.36.125.61/32,默认代理,no-resolve',
+  'IP-CIDR,54.179.84.253/32,默认代理,no-resolve',
+  'IP-CIDR,52.192.88.208/32,默认代理,no-resolve',
   'PROCESS-NAME,比特浏览器.exe,默认代理',
   'PROCESS-NAME,CefViewWing.exe,默认代理',
   'PROCESS-NAME,MuMuNxDevice.exe,默认代理',
