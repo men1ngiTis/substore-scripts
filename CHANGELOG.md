@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-06 · 脚本版本 2026-12-06.8
+- 所有 CDN 节点入口加 CF 优选 IP（机主要求）：Dedirock（la/cdn.291855406.xyz）、YINNET（ycdn.291855406.xyz）、甲骨文（jcdn.kirochan0804.cyou）、AWS 新加坡/东京（sgcdn/tkcdn.kirochan.bond）的 XHTTP/WS 节点，server 统一改为 CFST 优选 IP。优选 IP 由脚本每次运行时从 cfdata-results 的 results/ip.txt 拉取最新值（$substore.http.get，5 秒超时），拉不到时回退到 172.64.148.238，CFST 换 IP 后无需改脚本；产出带 x-cf-preferred-ip 标记当前生效 IP。只改入口地址，servername 与 ws/xhttp Host 头保留原 CDN 域名，回源仍按域名分离到各源站；不用 mihomo hosts 映射（会影响域名的一切解析），改 server 只作用于节点本身。直连节点（Reality/HY2/SS）不动，端口不变。
+
 ## 2026-12-06 · 脚本版本 2026-12-06.7
 - 修高倍率过滤漏网（机主截图：香港自动仍选中 Premium 线）：生产核实香港自动/均衡组是 include-all 展开、无显式成员，漏网有三处——倍率写法不止【Nx】一种，IPLC 线写「✨ 2x / ✨ 5x」；Premium 02 只标【合理使用】不标倍率（与 Premium 01【10x】同线）；且 exclude-filter 只作用于 include-all 展开，proxies 显式数组成员管不到。倍率正则扩为【≥2x】|✨ ≥2x|Premium，所有 url-test / load-balance / fallback 组的 exclude-filter 追加新正则，并直接剔除其 proxies 显式数组里的高倍率成员（过滤后为空则保留原样防 mihomo 报错）；select 手动组不动，【1.2x】【0.8x】【1x】/✨ 1x 与自建节点不受影响。
 
