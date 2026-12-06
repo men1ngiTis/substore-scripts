@@ -200,4 +200,9 @@ const myRules = [
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
 
+// 6) 去掉底板自带的 ukwifi rule-provider（机主要求：每次拉取 404 报错很烦），
+//    并删掉 rules 里引用它的条目，防悬空引用导致 mihomo 报错
+if (yaml['rule-providers']) delete yaml['rule-providers'].ukwifi
+yaml.rules = (yaml.rules || []).filter(r => !/^RULE-SET,ukwifi(,|$)/.test(r))
+
 $content = ProxyUtils.yaml.dump(yaml)
