@@ -200,9 +200,17 @@ const myRules = [
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
 
-// 6) 去掉底板自带的 ukwifi rule-provider（机主要求：每次拉取 404 报错很烦），
-//    并删掉 rules 里引用它的条目，防悬空引用导致 mihomo 报错
-if (yaml['rule-providers']) delete yaml['rule-providers'].ukwifi
-yaml.rules = (yaml.rules || []).filter(r => !/^RULE-SET,ukwifi(,|$)/.test(r))
+// 6) 去掉底板自带的 ukwifi（机主要求：每次 provider 拉取 404 报错很烦）：
+//    rule-provider、同名分组、以及 rules 里引用它的条目一并删除，防悬空引用导致 mihomo 报错
+if (yaml['rule-providers']) {
+  for (const k of Object.keys(yaml['rule-providers'])) {
+    if (/^ukwifi$/i.test(k)) delete yaml['rule-providers'][k]
+  }
+}
+yaml['proxy-groups'] = (yaml['proxy-groups'] || []).filter(g => !/^ukwifi$/i.test(g.name))
+for (const g of yaml['proxy-groups']) {
+  if (Array.isArray(g.proxies)) g.proxies = g.proxies.filter(n => !/^ukwifi$/i.test(n))
+}
+yaml.rules = (yaml.rules || []).filter(r => !/^RULE-SET,ukwifi(,|$)/i.test(r) && !/,ukwifi$/i.test(r))
 
 $content = ProxyUtils.yaml.dump(yaml)
