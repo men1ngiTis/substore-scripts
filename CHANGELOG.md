@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-06 · 脚本版本 2026-12-06.1
+- 应机主要求，自定义规则置顶区新增 IP-CIDR,216.36.125.61/32,默认代理,no-resolve：以后连接 YINNET 服务器 IP（SSH 等）统一走默认代理，与老 VPS 的 96.44.177.105 同等待遇。
+
 ## 2026-12-04 · 脚本版本 2026-12-04.6
 - GitHub 钉代理：geosite 数据库把 GitHub 归在 microsoft 类别，底板的 GEOSITE,microsoft,DIRECT 让 github.githubassets.com、avatars.githubusercontent.com 等在国内直连（机主日志实证）。置顶规则新增 GEOSITE,github 与 DOMAIN-SUFFIX github.com / githubusercontent.com / githubassets.com，全部指向「默认代理」；microsoft 本身仍保持直连不变。
 

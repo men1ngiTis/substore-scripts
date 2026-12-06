@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-04.6'
+yaml['x-promax-script-version'] = '2026-12-06.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -168,6 +168,7 @@ if (yinnetNames.length) {
 //    GitHub 在国内跟着直连等于不可用（2026-12-04 日志实证），故用 GEOSITE,github + 三个域名后缀钉到「默认代理」）
 const myRules = [
   'IP-CIDR,96.44.177.105/32,默认代理,no-resolve',
+  'IP-CIDR,216.36.125.61/32,默认代理,no-resolve',
   'PROCESS-NAME,比特浏览器.exe,默认代理',
   'PROCESS-NAME,CefViewWing.exe,默认代理',
   'PROCESS-NAME,MuMuNxDevice.exe,默认代理',
