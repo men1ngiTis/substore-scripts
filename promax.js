@@ -1,14 +1,14 @@
 // ===== ProMax 底板 + 个人定制 =====
 // 仓库：github.com/men1ngiTis/substore-scripts/promax.js（Sub-Store 文件 promax 以链接模式拉取本脚本）
 // 底板：HenryChiao/MIHOMO_YAMLS 的 MihomoProMax.yaml（远程文件，自动跟更新）
-// 节点来自组合订阅 clash（两台面板 + 两个机场）；每次拉取重新套用，底板更新不影响这里的改动
-// 敏感值（两个 SS 的组合密码、UR 的令牌域名）不在本文件里：链接模式下 $arguments 由 Sub-Store 操作符链接的 # 片段（JSON）传入，只存在服务器上
+// 节点来自组合订阅 clash（三台面板 + 两个机场）；每次拉取重新套用，底板更新不影响这里的改动
+// 敏感值（三个 SS 的组合密码、UR 的令牌域名）不在本文件里：链接模式下 $arguments 由 Sub-Store 操作符链接的 # 片段（JSON）传入，只存在服务器上
 const A = $arguments || {}
-if (!A.ssOldPassword || !A.ssYinnetPassword || !A.urServer) {
-  throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / urServer')
+if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.urServer) {
+  throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-06.1'
+yaml['x-promax-script-version'] = '2026-12-06.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -21,26 +21,27 @@ let nodes = await produceArtifact({
   platform: 'ClashMeta',
   produceType: 'internal'
 })
-// 两个 SS 只作链式落地，不进普通节点池（名字 = 两台面板的 SS 节点名，2026-11-28 统一命名）
-nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS/.test(p.name))
+// 三个 SS 只作链式落地，不进普通节点池（名字 = 三台面板的 SS 节点名，2026-11-28 统一命名）
+nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS|日本大阪-Oracle-SS/.test(p.name))
 // 组合订阅会给节点名加国旗前缀，逐个订阅取到的名字没有——按去前缀的名字建对照表
 const stripFlag = n => n.replace(/^[^\p{L}\p{N}]+/u, '')
 const poolByBare = new Map(nodes.map(p => [stripFlag(p.name), p.name]))
 
-// 3) 三个链式落地，前置统一走「全球手动」（在里面任选前置）
+// 3) 四个链式落地，前置统一走「全球手动」（在里面任选前置）
 const landings = [
   { name: '链式落地-Dedirock', type: 'ss', server: 'no.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOldPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-YINNET', type: 'ss', server: 'us.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssYinnetPassword, udp: true, 'dialer-proxy': '全球手动' },
+  { name: '链式落地-Oracle', type: 'ss', server: 'jp.kirochan0804.cyou', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOraclePassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-UR', type: 'http', server: A.urServer, port: A.urPort || 7149, tls: true, 'dialer-proxy': '全球手动' }
 ]
 yaml.proxies = [...nodes, ...landings]
 
-// 4) 策略组：我的链式（只放三个落地+直连）、自建VPS（两台自建机的节点）
+// 4) 策略组：我的链式（只放四个落地+直连）、自建VPS（三台自建机的节点）
 yaml['proxy-groups'] ??= []
 const groups = yaml['proxy-groups']
 // 自建节点名单：按订阅逐个取节点名，再与节点池求交集（SS 已被过滤掉，不会混进来）
 const ownNames = []
-for (const sub of ['LA1', 'YINNET']) {
+for (const sub of ['LA1', 'YINNET', 'ORACLE']) {
   const subNodes = await produceArtifact({
     type: 'subscription',
     name: sub,
@@ -100,11 +101,11 @@ if (usg && groups.some(g => g.name === '自建VPS')) {
 // 4b) 油管专用通道：YouTube 的评论接口（youtubei）对 Dedirock 的机房出口不返回数据
 //     （2026-12-04 用户实测：走 Dedirock 评论无限骨架屏，走 YINNET、香港都正常），
 //     故给「油管视频」换上一套全程碰不到 Dedirock 的克隆组（全部隐藏，只在油管视频里作选项）：
-//     自建子组只含 YINNET 节点；美国的 include-all 子组克隆时 exclude-filter 追加 Dedirock；
-//     「默认代理」克隆里去掉「我的链式」（三个落地里含 Dedirock 出口）。
+//     自建子组只含 YINNET 与甲骨文节点；美国的 include-all 子组克隆时 exclude-filter 追加 Dedirock；
+//     「默认代理」克隆里去掉「我的链式」（落地里含 Dedirock 出口）。
 //     「全球手动」不克隆——在里面手选节点是明确动作，不在本次处理范围。
 const ytSfx = '-油管'
-const yinnetNames = ownNames.filter(n => n.includes('YINNET'))
+const yinnetNames = ownNames.filter(n => n.includes('YINNET') || n.includes('Oracle'))
 if (yinnetNames.length) {
   const ytOwnSubs = [
     { name: '自建均衡-轮询' + ytSfx, type: 'load-balance', strategy: 'round-robin' },
