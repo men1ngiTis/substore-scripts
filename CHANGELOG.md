@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-06 · 脚本版本 2026-12-06.4
+- 撤下 v2026-12-06.3 加入的秋风广告规则 awa_ads（机主决定）：生产验证时发现底板本身已带 AWAvenueAds 规则集，同一份秋风规则等于挂了两遍，故删掉脚本新增的 rule-provider 与 RULE-SET,awa_ads,REJECT，恢复 .2 的规则拼接行为；底板自带的 AWAvenueAds 保留，去广告效果不变。
+
 ## 2026-12-06 · 脚本版本 2026-12-06.3
 - 加入秋风广告规则（AWAvenue-Ads-Rule，机主要求）：新增 rule-provider awa_ads（http 拉取官方 Clash 域名规则集，每日更新，合并进底板已有的 rule-providers、不动其余项），规则 RULE-SET,awa_ads,REJECT 放在自定义置顶规则之后、底板规则之前——钉死的 GitHub/Play/youtubei 等域名优先不被误杀，其余流量先过广告拦截再进底板分流。
 
