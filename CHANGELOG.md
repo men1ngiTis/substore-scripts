@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-06 · 脚本版本 2026-12-06.7
+- 修高倍率过滤漏网（机主截图：香港自动仍选中 Premium 线）：生产核实香港自动/均衡组是 include-all 展开、无显式成员，漏网有三处——倍率写法不止【Nx】一种，IPLC 线写「✨ 2x / ✨ 5x」；Premium 02 只标【合理使用】不标倍率（与 Premium 01【10x】同线）；且 exclude-filter 只作用于 include-all 展开，proxies 显式数组成员管不到。倍率正则扩为【≥2x】|✨ ≥2x|Premium，所有 url-test / load-balance / fallback 组的 exclude-filter 追加新正则，并直接剔除其 proxies 显式数组里的高倍率成员（过滤后为空则保留原样防 mihomo 报错）；select 手动组不动，【1.2x】【0.8x】【1x】/✨ 1x 与自建节点不受影响。
+
 ## 2026-12-06 · 脚本版本 2026-12-06.6
 - AWS 新加坡（aws-sg）与东京（aws-tokyo）两台 Lightsail 节点整合：订阅 AWSSG / AWSTK 加入 clash 与 zijian 组合；两台 SS 与其他 SS 一样只作链式落地、不进普通节点池，新增静态落地「链式落地-AWS新加坡」「链式落地-AWS东京」（dialer-proxy 全球手动）加入「我的链式」，组合密码经 $arguments 的 ssAwsSgPassword / ssAwsTkPassword 传入（只存服务器链接片段）。
 - 自建分组按地区拆分（机主要求）：原「自建VPS」拆为「自建亚洲」（甲骨文大阪 + AWS 新加坡 + AWS 东京）与「自建美国」（Dedirock + YINNET），各带隐藏子组自动/均衡-散列/均衡-轮询；「美国策略」首位改为自建美国。

@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-06.6'
+yaml['x-promax-script-version'] = '2026-12-06.7'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -194,15 +194,24 @@ if (asiaNames.length || yinnetNames.length) {
   }
 }
 
-// 4c) 高倍率节点不进自动选择（机主要求）：名字带【2x】【2.5x】【10x】等 ≥2 倍倍率的机场节点，
-//     只留给手动选；所有 url-test / load-balance / fallback 组（模板地区自动/均衡组、油管克隆组都在内）
-//     的 exclude-filter 追加倍率正则。select 手动组不动。正则只匹配整数部分 ≥2 的倍率，
-//     【1.2x】【0.8x】【1x】不受影响，自建节点名无此格式也不会误伤。
-const highRateRe = '【(?:[2-9]|[1-9][0-9]+)(?:\\.[0-9]+)?[xX]】'
+// 4c) 高倍率节点不进自动选择（机主要求）：≥2 倍倍率的机场节点只留给手动选。
+//     倍率写法有三种（2026-12-06 生产节点池核实）：【2x】【2.5x】【10x】、✨ 2x / ✨ 5x（IPLC 线）、
+//     以及 Premium 线（Premium 01【10x】同线、Premium 02 只标【合理使用】不标倍率，香港自动曾选中它）。
+//     所有 url-test / load-balance / fallback 组（模板地区自动/均衡组、油管克隆组都在内）：
+//     exclude-filter 追加倍率正则（管 include-all 展开），proxies 显式数组里的高倍率成员直接剔除
+//     （exclude-filter 只作用于 include-all 展开，管不到显式成员）。select 手动组不动。
+//     正则只匹配整数部分 ≥2 的倍率，【1.2x】【0.8x】【1x】/✨ 1x 不受影响，自建节点名也不会误伤。
+const highRateRe = '【(?:[2-9]|[1-9][0-9]+)(?:\\.[0-9]+)?[xX]】|✨\\s*(?:[2-9]|[1-9][0-9]+)(?:\\.[0-9]+)?[xX]|Premium'
+const highRateJsRe = new RegExp(highRateRe)
 for (const g of groups) {
   if (['url-test', 'load-balance', 'fallback'].includes(g.type)) {
     if (!String(g['exclude-filter'] || '').includes(highRateRe)) {
       g['exclude-filter'] = (g['exclude-filter'] ? g['exclude-filter'] + '|' : '') + highRateRe
+    }
+    if (Array.isArray(g.proxies) && g.proxies.length) {
+      const kept = g.proxies.filter(n => !highRateJsRe.test(String(n)))
+      // 过滤后为空会让 mihomo 报错，宁可保留原样
+      if (kept.length) g.proxies = kept
     }
   }
 }
