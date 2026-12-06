@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-06 · 脚本版本 2026-12-06.3
+- 加入秋风广告规则（AWAvenue-Ads-Rule，机主要求）：新增 rule-provider awa_ads（http 拉取官方 Clash 域名规则集，每日更新，合并进底板已有的 rule-providers、不动其余项），规则 RULE-SET,awa_ads,REJECT 放在自定义置顶规则之后、底板规则之前——钉死的 GitHub/Play/youtubei 等域名优先不被误杀，其余流量先过广告拦截再进底板分流。
+
 ## 2026-12-06 · 脚本版本 2026-12-06.2
 - 甲骨文大阪机（Oracle 免费 ARM）节点整合：订阅 ORACLE 加入 clash 与 zijian 组合；日本大阪-Oracle-SS 与另两个 SS 一样只作链式落地、不进普通节点池，新增静态落地「链式落地-Oracle」（SS，dialer-proxy 全球手动）并加入「我的链式」组，其组合密码经 $arguments 的 ssOraclePassword 字段传入（只存服务器链接片段）。自建VPS 组名单来源加 ORACLE，甲骨文四个非 SS 节点（Reality/HY2/XHTTP/WS）自动进组；油管 -油管 自建克隆组放行甲骨文节点（出口可正常加载评论，不排除）。
 

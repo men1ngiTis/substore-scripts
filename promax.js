@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.urServe
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-06.2'
+yaml['x-promax-script-version'] = '2026-12-06.3'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -186,6 +186,23 @@ const myRules = [
   'DOMAIN,android.clients.google.com,默认代理',
   'DOMAIN-SUFFIX,googleapis.cn,默认代理'
 ]
-yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
+// 6) 秋风广告规则（AWAvenue-Ads-Rule，机主 2026-12-06 要求加入）：
+//    rule-provider 合并进底板已有的 rule-providers（只加/覆盖 awa_ads 一项，其余保留）；
+//    RULE-SET 放在 myRules 之后、底板规则之前——机主钉死的域名（GitHub/Play/youtubei 等）优先，
+//    不被广告规则误杀，其余流量先过广告拦截再进底板分流
+yaml['rule-providers'] = {
+  ...(yaml['rule-providers'] || {}),
+  awa_ads: {
+    type: 'http',
+    behavior: 'domain',
+    format: 'yaml',
+    path: './rule_providers/AWAvenue-Ads-Rule-Clash.yaml',
+    url: 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml',
+    interval: 86400
+  }
+}
+const awaRule = 'RULE-SET,awa_ads,REJECT'
+const tplRules = (yaml.rules || []).filter(r => r !== awaRule)
+yaml.rules = [...myRules.filter(r => !tplRules.includes(r)), awaRule, ...tplRules]
 
 $content = ProxyUtils.yaml.dump(yaml)
