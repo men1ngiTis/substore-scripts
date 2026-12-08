@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-08.2'
+yaml['x-promax-script-version'] = '2026-12-08.3'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -253,23 +253,25 @@ for (const g of groups) {
 }
 
 // 4d) Antigravity 专用组（2026-12-08 机主要求）：只放 YINNET 节点，方便把 Antigravity 的出口
-//     固定在一台机器上、不用自动均衡（此前它与 Google 后端的长连接频繁中途终止，已建议固定出口）。
+//     固定在一台机器上（此前它与 Google 后端的长连接频繁中途终止，已建议固定出口）。
 //     yinnetNames 来自 YINNET 订阅与节点池交集，SS 已在第 2 步过滤掉，故组内只有
-//     Reality / HY2 / XHTTP / WS 四个节点。可见 select 组，放在「默认代理」后面方便找；
-//     不加任何分流规则，是否把 Antigravity 流量指过来由机主在客户端决定。
-//     成员排序把 HY2 放第一：Antigravity 跑在 PC 的 FlClash（mihomo 内核）上，而 mihomo 与
-//     Xray 26.x 的 Reality（vision 流控）不互通，默认选中 Reality 会直接连不上；
-//     HY2 在 FlClash 可用且最快，故作默认，其余顺序 XHTTP / WS / Reality。
+//     Reality / HY2 / XHTTP / WS 四个节点。不加任何分流规则，是否把 Antigravity 流量
+//     指过来由机主在客户端决定。
+//     位置（机主 2026-12-08 定）：放在组列表最后——以后新加的组一律追加到最后，
+//     除非机主另有要求，不要再往前面插。配套隐藏子组「Antigravity自动」（url-test，
+//     机主要求加在组内第一位作默认）；其余成员顺序 HY2 / XHTTP / WS / Reality：
+//     Antigravity 跑在 PC 的 FlClash（mihomo 内核）上，mihomo 与 Xray 26.x 的 Reality
+//     （vision 流控）不互通，Reality 放最后避免手选时误触。
 if (yinnetNames.length && !groups.some(g => g.name === 'Antigravity')) {
   const agOrder = ['-HY2', '-XHTTP', '-WS', '-Reality']
   const agNames = [...yinnetNames].sort((a, b) => {
     const ia = agOrder.findIndex(s => a.endsWith(s)), ib = agOrder.findIndex(s => b.endsWith(s))
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
   })
-  const ag = { name: 'Antigravity', type: 'select', proxies: agNames }
-  const di2 = groups.findIndex(g => g.name === '默认代理')
-  if (di2 >= 0) groups.splice(di2 + 1, 0, ag)
-  else groups.unshift(ag)
+  if (!groups.some(g => g.name === 'Antigravity自动')) {
+    groups.push({ name: 'Antigravity自动', type: 'url-test', url: 'https://www.google.com/generate_204', interval: 200, lazy: true, hidden: true, proxies: agNames })
+  }
+  groups.push({ name: 'Antigravity', type: 'select', proxies: ['Antigravity自动', ...agNames] })
 }
 
 // 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些走默认代理；
@@ -316,12 +318,16 @@ for (const g of yaml['proxy-groups']) {
 }
 yaml.rules = (yaml.rules || []).filter(r => !/^RULE-SET,ukwifi(,|$)/i.test(r) && !/,ukwifi$/i.test(r))
 
-// 7) 删底板空值的 external-ui-url（2026-12-06 机主 FlClash 截图报错
-//    Error downloading UI: can't download file: Get "": unsupported protocol scheme ""）：
-//    mihomo 拿空地址下载面板 UI 必然失败。external-ui 同样为空一并删；
+// 7) 删掉底板全部 external-ui* 字段（2026-12-08 排查定案）：
+//    报错 Error downloading UI: can't download file: Get "": unsupported protocol scheme ""
+//    .9 版只删空值没用——生产产出核实底板这三个字段是非空的（external-ui: ui、
+//    external-ui-name: zashboard、external-ui-url: zashboard 的 dist.zip），照样报错：
+//    FlClash 有自己的界面、根本不用 mihomo 的 Web UI，它在生成运行时配置时把
+//    external-ui-url 清空，内核启动便拿空地址下载 UI 必然失败（2026-11-17 旧交付文件
+//    删掉 zashboard 行后该报错消失，是同一问题）。故三个字段无条件全删；
 //    external-controller / secret 不动。
-for (const k of ['external-ui-url', 'external-ui']) {
-  if (k in yaml && (yaml[k] == null || String(yaml[k]).trim() === '')) delete yaml[k]
+for (const k of ['external-ui-url', 'external-ui', 'external-ui-name']) {
+  if (k in yaml) delete yaml[k]
 }
 
 $content = ProxyUtils.yaml.dump(yaml)

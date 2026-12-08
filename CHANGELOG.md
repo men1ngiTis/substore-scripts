@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-08 · 脚本版本 2026-12-08.3
+- 「Error downloading UI」报错定案修复：生产产出核实底板的 external-ui / external-ui-name / external-ui-url 三个字段是非空的（zashboard 面板），.9 只删空值没删掉它们；FlClash 不用 mihomo 的 Web UI，生成运行时配置时把 external-ui-url 清空，内核便拿空地址下载 UI 报错。脚本改为三个字段无条件全删（external-controller / secret 不动）。
+- 「Antigravity」组移到组列表最后（机主定：以后新加的组一律放最后，除非另有要求）；组内新增隐藏子组「Antigravity自动」（url-test，只含 YINNET 节点）并放在成员第一位作默认，其余成员顺序 HY2 / XHTTP / WS / Reality 不变。
+
 ## 2026-12-08 · 脚本版本 2026-12-08.2
 - 「Antigravity」组成员排序调整：HY2 放第一作默认选中，其后 XHTTP / WS / Reality。Antigravity 跑在 PC 的 FlClash（mihomo 内核）上，mihomo 与 Xray 26.x 的 Reality（vision 流控）不互通，默认选中 Reality 会直接连不上；HY2 在 FlClash 可用且最快。
 
