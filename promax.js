@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-08.1'
+yaml['x-promax-script-version'] = '2026-12-08.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -257,8 +257,16 @@ for (const g of groups) {
 //     yinnetNames 来自 YINNET 订阅与节点池交集，SS 已在第 2 步过滤掉，故组内只有
 //     Reality / HY2 / XHTTP / WS 四个节点。可见 select 组，放在「默认代理」后面方便找；
 //     不加任何分流规则，是否把 Antigravity 流量指过来由机主在客户端决定。
+//     成员排序把 HY2 放第一：Antigravity 跑在 PC 的 FlClash（mihomo 内核）上，而 mihomo 与
+//     Xray 26.x 的 Reality（vision 流控）不互通，默认选中 Reality 会直接连不上；
+//     HY2 在 FlClash 可用且最快，故作默认，其余顺序 XHTTP / WS / Reality。
 if (yinnetNames.length && !groups.some(g => g.name === 'Antigravity')) {
-  const ag = { name: 'Antigravity', type: 'select', proxies: [...yinnetNames] }
+  const agOrder = ['-HY2', '-XHTTP', '-WS', '-Reality']
+  const agNames = [...yinnetNames].sort((a, b) => {
+    const ia = agOrder.findIndex(s => a.endsWith(s)), ib = agOrder.findIndex(s => b.endsWith(s))
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+  })
+  const ag = { name: 'Antigravity', type: 'select', proxies: agNames }
   const di2 = groups.findIndex(g => g.name === '默认代理')
   if (di2 >= 0) groups.splice(di2 + 1, 0, ag)
   else groups.unshift(ag)

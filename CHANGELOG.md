@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-08 · 脚本版本 2026-12-08.2
+- 「Antigravity」组成员排序调整：HY2 放第一作默认选中，其后 XHTTP / WS / Reality。Antigravity 跑在 PC 的 FlClash（mihomo 内核）上，mihomo 与 Xray 26.x 的 Reality（vision 流控）不互通，默认选中 Reality 会直接连不上；HY2 在 FlClash 可用且最快。
+
 ## 2026-12-08 · 脚本版本 2026-12-08.1
 - 新增可见策略组「Antigravity」（机主要求）：只放 YINNET 的四个非 SS 节点（Reality / HY2 / XHTTP / WS），放在「默认代理」之后，方便把 Antigravity 出口固定在 YINNET 一台机器上、不走自动均衡（此前已建议固定出口以减少长连接中途终止）。不加分流规则，是否把 Antigravity 流量指到该组由客户端侧决定。
 
