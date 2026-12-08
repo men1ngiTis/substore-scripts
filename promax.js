@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-06.9'
+yaml['x-promax-script-version'] = '2026-12-08.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -250,6 +250,18 @@ for (const g of groups) {
       if (kept.length) g.proxies = kept
     }
   }
+}
+
+// 4d) Antigravity 专用组（2026-12-08 机主要求）：只放 YINNET 节点，方便把 Antigravity 的出口
+//     固定在一台机器上、不用自动均衡（此前它与 Google 后端的长连接频繁中途终止，已建议固定出口）。
+//     yinnetNames 来自 YINNET 订阅与节点池交集，SS 已在第 2 步过滤掉，故组内只有
+//     Reality / HY2 / XHTTP / WS 四个节点。可见 select 组，放在「默认代理」后面方便找；
+//     不加任何分流规则，是否把 Antigravity 流量指过来由机主在客户端决定。
+if (yinnetNames.length && !groups.some(g => g.name === 'Antigravity')) {
+  const ag = { name: 'Antigravity', type: 'select', proxies: [...yinnetNames] }
+  const di2 = groups.findIndex(g => g.name === '默认代理')
+  if (di2 >= 0) groups.splice(di2 + 1, 0, ag)
+  else groups.unshift(ag)
 }
 
 // 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些走默认代理；

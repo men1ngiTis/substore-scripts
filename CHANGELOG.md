@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-08 · 脚本版本 2026-12-08.1
+- 新增可见策略组「Antigravity」（机主要求）：只放 YINNET 的四个非 SS 节点（Reality / HY2 / XHTTP / WS），放在「默认代理」之后，方便把 Antigravity 出口固定在 YINNET 一台机器上、不走自动均衡（此前已建议固定出口以减少长连接中途终止）。不加分流规则，是否把 Antigravity 流量指到该组由客户端侧决定。
+
 ## 2026-12-06 · 脚本版本 2026-12-06.9
 - 修 FlClash 报错「Error downloading UI: can't download file: Get "": unsupported protocol scheme ""」（机主截图）：底板 MihomoProMax.yaml 带空值的 external-ui-url，mihomo 启动时拿空地址去下载面板 UI 必然失败。脚本删除空值（空字符串/纯空白/null）的 external-ui-url，external-ui 若同样为空一并删除；external-controller / secret 不动。
 
