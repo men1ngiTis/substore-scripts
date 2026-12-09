@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-08.3'
+yaml['x-promax-script-version'] = '2026-12-09.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -287,6 +287,7 @@ const myRules = [
   'IP-CIDR,216.36.125.61/32,默认代理,no-resolve',
   'IP-CIDR,54.179.84.253/32,默认代理,no-resolve',
   'IP-CIDR,52.192.88.208/32,默认代理,no-resolve',
+  'IP-CIDR,129.225.171.78/32,默认代理,no-resolve',
   'PROCESS-NAME,比特浏览器.exe,默认代理',
   'PROCESS-NAME,CefViewWing.exe,默认代理',
   'PROCESS-NAME,MuMuNxDevice.exe,默认代理',

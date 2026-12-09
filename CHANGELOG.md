@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-09 · 脚本版本 2026-12-09.1
+- 服务器 IP 钉默认代理补上甲骨文大阪 129.225.171.78/32（机主要求三台新机 SSH 只走代理、服务器侧屏蔽国内来源连 22 口）：五台服务器 IP 至此全部钉入（老 VPS、YINNET、AWS 新加坡/东京此前已有），FlClash 里连甲骨文的 SSH 流量改走默认代理出口，不再从国内 IP 直连。
+
 ## 2026-12-08 · 脚本版本 2026-12-08.3
 - 「Error downloading UI」报错定案修复：生产产出核实底板的 external-ui / external-ui-name / external-ui-url 三个字段是非空的（zashboard 面板），.9 只删空值没删掉它们；FlClash 不用 mihomo 的 Web UI，生成运行时配置时把 external-ui-url 清空，内核便拿空地址下载 UI 报错。脚本改为三个字段无条件全删（external-controller / secret 不动）。
 - 「Antigravity」组移到组列表最后（机主定：以后新加的组一律放最后，除非另有要求）；组内新增隐藏子组「Antigravity自动」（url-test，只含 YINNET 节点）并放在成员第一位作默认，其余成员顺序 HY2 / XHTTP / WS / Reality 不变。
