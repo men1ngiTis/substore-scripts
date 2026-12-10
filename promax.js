@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-10.3'
+yaml['x-promax-script-version'] = '2026-12-10.4'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -385,6 +385,20 @@ if (infoProxies.length) {
   }
 }
 
+// 4f) 「甲骨文专线」组（机主 2026-12-10 要求）：甲骨文大阪机装了 Chromium + VNC，
+//     家里直连日本 TCP 丢包抖动大（实测东京 105–1151ms）、Tailscale 走洛杉矶 DERP 中继 280ms，
+//     故把连甲骨文 IP 的流量单独钉到日本节点（机场日本节点 / 自建 AWS 东京），不影响默认代理组的选择。
+//     include-all + filter 只收日本节点；exclude 掉甲骨文自己的节点（出口绕回本机没意义）、
+//     链式落地、ℹ️ 信息条目、Premium 与 ≥2x 倍率（VNC 流量大，别烧倍率）。
+//     纯手动 select 不加自动子组：VNC 长连接中途被自动切换会断。按机主规矩新组放最后。
+if (!groups.some(g => g.name === '甲骨文专线')) {
+  groups.push({
+    name: '甲骨文专线', type: 'select', 'include-all': true,
+    filter: '🇯🇵|日本|东京|大阪|Tokyo|Osaka',
+    'exclude-filter': '链式落地|ℹ️|Oracle|Premium|✨\\s*(?:[2-9]|[1-9][0-9]+)(?:\\.[0-9]+)?[xX]'
+  })
+}
+
 // 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些走默认代理；
 //    youtubei 例外：底板的 AI 规则集（666OS AI.mrs，含 googleapis.com 宽泛条目）排在 YouTube 规则集之前，
 //    会把 YouTube 的信息/评论接口 youtubei.googleapis.com 抢去「人工智能」组，节点不通时评论区无限骨架屏，
@@ -398,7 +412,9 @@ const myRules = [
   'IP-CIDR,216.36.125.61/32,默认代理,no-resolve',
   'IP-CIDR,54.179.84.253/32,默认代理,no-resolve',
   'IP-CIDR,52.192.88.208/32,默认代理,no-resolve',
-  'IP-CIDR,129.225.171.78/32,默认代理,no-resolve',
+  // 甲骨文 IP 改钉「甲骨文专线」（日本节点）而非默认代理：SSH 与 VNC 都走日本出口，
+  // 不用为了连甲骨文去切默认代理组、影响其他流量（2026-12-10 机主要求）
+  'IP-CIDR,129.225.171.78/32,甲骨文专线,no-resolve',
   'PROCESS-NAME,比特浏览器.exe,默认代理',
   'PROCESS-NAME,CefViewWing.exe,默认代理',
   'PROCESS-NAME,MuMuNxDevice.exe,默认代理',
