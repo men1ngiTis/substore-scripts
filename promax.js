@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-10.1'
+yaml['x-promax-script-version'] = '2026-12-10.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -62,6 +62,39 @@ for (const p of nodes) {
 // 组合订阅会给节点名加国旗前缀，逐个订阅取到的名字没有——按去前缀的名字建对照表
 const stripFlag = n => n.replace(/^[^\p{L}\p{N}]+/u, '')
 const poolByBare = new Map(nodes.map(p => [stripFlag(p.name), p.name]))
+
+// 2c) 机场节点加来源前缀（机主 2026-12-10 要求：节点名带上机场名，一眼知道是哪个机场的）。
+//     逐个机场订阅取节点名建对照（与自建那套 ownBySub 同法），池里命中的节点在国旗之后
+//     插入 [机场名]；国旗不在开头的名字（[商寬]🇭🇰 这类）直接加在最前面。
+//     同名节点若同时出现在两个机场（无法判定来源）不加前缀。自建节点不改（名字里本就有服务商）。
+const airportTags = { XTCLOUD: 'XT云', 69: '69云', XJCY: '星际' }
+const bareToTag = new Map()
+for (const [sub, tag] of Object.entries(airportTags)) {
+  const subNodes = await produceArtifact({
+    type: 'subscription',
+    name: sub,
+    platform: 'ClashMeta',
+    produceType: 'internal'
+  })
+  for (const p of subNodes) {
+    const bare = stripFlag(p.name)
+    if (bareToTag.has(bare) && bareToTag.get(bare) !== tag) bareToTag.set(bare, null)
+    else bareToTag.set(bare, tag)
+  }
+}
+for (const p of nodes) {
+  const bare = stripFlag(p.name)
+  const tag = bareToTag.get(bare)
+  if (!tag) continue
+  const idx = p.name.indexOf(bare)
+  if (idx < 0) continue
+  const head = p.name.slice(0, idx)
+  const tagged = '[' + tag + '] '
+  p.name = /^[\p{Extended_Pictographic}\p{Regional_Indicator}\s]*$/u.test(head)
+    ? head + tagged + p.name.slice(idx)
+    : tagged + p.name
+  poolByBare.set(bare, p.name)
+}
 
 // 3) 六个链式落地，前置统一走「全球手动」（在里面任选前置）
 const landings = [
@@ -272,6 +305,80 @@ if (yinnetNames.length && !groups.some(g => g.name === 'Antigravity')) {
     groups.push({ name: 'Antigravity自动', type: 'url-test', url: 'https://www.google.com/generate_204', interval: 200, lazy: true, hidden: true, proxies: agNames })
   }
   groups.push({ name: 'Antigravity', type: 'select', proxies: ['Antigravity自动', ...agNames] })
+}
+
+// 4e) 「订阅信息」组（机主 2026-12-10 要求）：专门放各订阅的剩余用量 / 重置日 / 到期信息，
+//     放在组列表最后（新组放最后的规矩）。数据不走组合产出——机场的信息节点被各订阅自己的
+//     正则过滤挡掉了，故按原始订阅链接（存在 $arguments.subUrls，只在服务器上）逐个拉原文：
+//     机场取原文里的信息节点（剩余流量 / 距离下次重置 / 套餐到期 / 官网这类，是真节点条目）；
+//     自建面板订阅没有信息节点，改读响应头 subscription-userinfo（已用 / 总量 / 到期），
+//     克隆该订阅在池里的第一个节点当载体合成一条。所有信息条目名字统一带 ℹ️ 前缀，
+//     并给全部 include-all 组补 exclude-filter 排除 ℹ️，防它们混进地区组 / 全球手动被误选。
+//     拉不到某个订阅就跳过它，不影响主配置。
+const infoRe = /剩余|到期|重置|流量|套餐|距离|官网|过期|续费/
+const subDisplay = { LA1: '美国Dedirock', YINNET: 'YINNET美国', ORACLE: 'ORACLE大阪', AWSSG: 'AWS新加坡', AWSTK: 'AWS东京', XTCLOUD: 'XT云', 69: '69云', XJCY: '星际穿越' }
+const subUrls = (A.subUrls && typeof A.subUrls === 'object') ? A.subUrls : {}
+const fmtGB = b => {
+  const g = b / 1073741824
+  return (g >= 100 ? g.toFixed(0) : g >= 10 ? g.toFixed(1) : g.toFixed(2)) + ' GB'
+}
+const infoProxies = []
+for (const [sub, url] of Object.entries(subUrls)) {
+  const disp = subDisplay[sub] || sub
+  try {
+    const res = await $substore.http.get({
+      url: String(url).split('#')[0],
+      headers: { 'User-Agent': 'clash.meta' },
+      timeout: 8000
+    })
+    if (!res || res.statusCode !== 200) continue
+    if (airportTags[sub]) {
+      // 机场：原文里的信息节点直接收进来（名字加 ℹ️ 与机场标签）
+      const raw = ProxyUtils.yaml.safeLoad(String(res.body || ''))
+      for (const p of (raw && raw.proxies) || []) {
+        if (p && p.name && infoRe.test(p.name)) {
+          infoProxies.push({ ...p, name: 'ℹ️ [' + airportTags[sub] + '] ' + p.name })
+        }
+      }
+    } else {
+      // 自建：读响应头流量信息，克隆池里该订阅的第一个节点当载体
+      let ui = ''
+      for (const k of Object.keys(res.headers || {})) {
+        if (k.toLowerCase() === 'subscription-userinfo') ui = String(res.headers[k])
+      }
+      const get = key => {
+        const m = ui.match(new RegExp(key + '=(\\d+)'))
+        return m ? Number(m[1]) : 0
+      }
+      const used = get('upload') + get('download'), total = get('total'), expire = get('expire')
+      if (!ui) continue
+      const carrierName = (typeof ownBySub !== 'undefined' && ownBySub[sub] && ownBySub[sub][0]) || null
+      const carrier = carrierName ? yaml.proxies.find(p => p.name === carrierName) : null
+      if (!carrier) continue
+      let label = 'ℹ️ ' + disp + '｜已用 ' + fmtGB(used) + '｜' + (total > 0 ? '剩余 ' + fmtGB(Math.max(total - used, 0)) : '不限量')
+      if (expire > 0) {
+        const d = new Date((expire + 28800) * 1000)
+        label += '｜到期 ' + d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0')
+      }
+      infoProxies.push({ ...JSON.parse(JSON.stringify(carrier)), name: label })
+    }
+  } catch (e) { /* 单个订阅拉取失败就跳过 */ }
+}
+if (infoProxies.length) {
+  // 池里若有同类信息节点（如星际穿越的官网节点，它没被订阅过滤挡住），删掉，统一由信息组承载
+  yaml.proxies = yaml.proxies.filter(p => p.name.startsWith('链式落地') || !infoRe.test(p.name))
+  const seen = new Set(yaml.proxies.map(p => p.name))
+  for (const p of infoProxies) {
+    if (!seen.has(p.name)) { yaml.proxies.push(p); seen.add(p.name) }
+  }
+  for (const g of groups) {
+    if (g['include-all'] && !String(g['exclude-filter'] || '').includes('ℹ️')) {
+      g['exclude-filter'] = (g['exclude-filter'] ? g['exclude-filter'] + '|' : '') + 'ℹ️'
+    }
+  }
+  if (!groups.some(g => g.name === '订阅信息')) {
+    groups.push({ name: '订阅信息', type: 'select', proxies: infoProxies.map(p => p.name) })
+  }
 }
 
 // 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些走默认代理；
