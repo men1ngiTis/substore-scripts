@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-10.4'
+yaml['x-promax-script-version'] = '2026-12-10.5'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -459,6 +459,35 @@ yaml.rules = (yaml.rules || []).filter(r => !/^RULE-SET,ukwifi(,|$)/i.test(r) &&
 //    external-controller / secret 不动。
 for (const k of ['external-ui-url', 'external-ui', 'external-ui-name']) {
   if (k in yaml) delete yaml[k]
+}
+
+// 8) 路由器 / Smart 模式适配（通过 $arguments.routerMode / $arguments.smartMode 控制，默认关闭，
+//    原 promax 产出完全不变、不影响 FlClash）：
+//    - routerMode：剔除桌面端 PROCESS-NAME 规则、关闭 find-process-mode、关闭 tun.auto-route/auto-redirect
+//      以交由 OpenWrt nikki 透明代理管理；其余全局规则与 myRules 与 promax 同源自动同步。
+//    - smartMode：将全部 url-test 自动测速组升级为 Smart 组（type: smart, uselightgbm: true, collectdata: false），
+//      保留既有高倍率/链式落地/ℹ️ 过滤规则；select / load-balance / fallback 组不动。
+const isRouter = Boolean(A.routerMode || A.router)
+const isSmart = Boolean(A.smartMode || A.smart)
+if (isRouter) {
+  yaml['x-promax-profile'] = 'router'
+  yaml['find-process-mode'] = 'off'
+  if (yaml.tun && typeof yaml.tun === 'object') {
+    yaml.tun['auto-route'] = false
+    yaml.tun['auto-redirect'] = false
+    yaml.tun['auto-detect-interface'] = false
+  }
+  yaml.rules = (yaml.rules || []).filter(r => !/^PROCESS-NAME,/i.test(String(r)))
+}
+if (isSmart) {
+  yaml['x-promax-smart'] = true
+  for (const g of (yaml['proxy-groups'] || [])) {
+    if (g && g.type === 'url-test') {
+      g.type = 'smart'
+      g.uselightgbm = true
+      g.collectdata = false
+    }
+  }
 }
 
 $content = ProxyUtils.yaml.dump(yaml)

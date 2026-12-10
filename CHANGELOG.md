@@ -1,5 +1,10 @@
 # 更新日志
 
+## 2026-12-10 · 脚本版本 2026-12-10.5
+- 新增可选场景参数 `routerMode` 与 `smartMode`（通过 `$arguments` 传入，默认关闭，原 `promax` 文件产出与 FlClash 行为完全不变）：
+  - `routerMode: true`：面向 OpenWrt `nikki` 主路由场景，自动过滤 `PROCESS-NAME` 桌面进程规则、设置 `find-process-mode: off`、关闭 `tun.auto-route` / `auto-redirect` / `auto-detect-interface`，并继续与原 `promax` 共用同一份 `myRules` 与分流规则，实现规则修改自动同步。
+  - `smartMode: true`：将全部 `url-test` 自动测速组转换为 Smart 策略组（`type: smart`、`uselightgbm: true`、`collectdata: false`），保留高倍率/链式落地/ℹ️ 过滤条件，适配 RAX3000M 的 Mihomo Smart 内核；`select` / `load-balance` / `fallback` 组保持不变。
+
 ## 2026-12-10 · 脚本版本 2026-12-10.4
 - 新增「甲骨文专线」组（组列表最后）：甲骨文大阪机装了 Chromium + VNC，家里直连日本 TCP 丢包抖动大（实测东京 105–1151ms）、Tailscale 走洛杉矶 DERP 中继 280ms；该组 include-all 只收日本节点（机场日本节点 + 自建 AWS 东京），排除甲骨文自有节点、链式落地、ℹ️ 信息条目、Premium 与 ≥2x 倍率，纯手动 select 防 VNC 长连接被自动切换打断。置顶规则里甲骨文 IP 129.225.171.78/32 由钉「默认代理」改为钉「甲骨文专线」，SSH 与 VNC 都走日本出口，不用切默认代理组、不影响其他流量。
 
