@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-09.1'
+yaml['x-promax-script-version'] = '2026-12-10.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -302,7 +302,10 @@ const myRules = [
   'DOMAIN-SUFFIX,gvt1.com,默认代理',
   'DOMAIN,voilatile-pa.googleapis.com,默认代理',
   'DOMAIN,android.clients.google.com,默认代理',
-  'DOMAIN-SUFFIX,googleapis.cn,默认代理'
+  'DOMAIN-SUFFIX,googleapis.cn,默认代理',
+  // Muse App（ai.today.android.app）的 API 域名 api.today.ai 被底板 China 规则集判直连，
+  // 机主 2026-12-10 要求改走人工智能组；整段 today.ai 后缀一并钉，覆盖它家其他子域名
+  'DOMAIN-SUFFIX,today.ai,人工智能'
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
 
