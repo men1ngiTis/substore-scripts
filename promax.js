@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-10.2'
+yaml['x-promax-script-version'] = '2026-12-10.3'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -350,7 +350,11 @@ for (const [sub, url] of Object.entries(subUrls)) {
         const m = ui.match(new RegExp(key + '=(\\d+)'))
         return m ? Number(m[1]) : 0
       }
-      const used = get('upload') + get('download'), total = get('total'), expire = get('expire')
+      const used = get('upload') + get('download'), expire = get('expire')
+      // 面板订阅头里的 total 恒为 0（客户端没设配额），但机器套餐本身有月流量限额，
+      // 按套餐填（单位 GiB）：Dedirock 2048 / YINNET 1000 / 甲骨文 10240（10TB）/ AWS 两台各 2048
+      const planGiB = { LA1: 2048, YINNET: 1000, ORACLE: 10240, AWSSG: 2048, AWSTK: 2048 }
+      const total = get('total') > 0 ? get('total') : (planGiB[sub] || 0) * 1073741824
       if (!ui) continue
       const carrierName = (typeof ownBySub !== 'undefined' && ownBySub[sub] && ownBySub[sub][0]) || null
       const carrier = carrierName ? yaml.proxies.find(p => p.name === carrierName) : null
