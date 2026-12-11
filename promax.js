@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-11.2'
+yaml['x-promax-script-version'] = '2026-12-11.3'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -418,7 +418,9 @@ const myRules = [
   'IP-CIDR,54.179.84.253/32,默认代理,no-resolve',
   'IP-CIDR,52.192.88.208/32,默认代理,no-resolve',
   // 甲骨文 IP 改钉「甲骨文专线」（日本节点）而非默认代理：SSH 与 VNC 都走日本出口，
-  // 不用为了连甲骨文去切默认代理组、影响其他流量（2026-12-10 机主要求）
+  // 不用为了连甲骨文去切默认代理组、影响其他流量（2026-12-10 机主要求）。
+  // 2026-12-11 迁移到 Ubuntu 4C/24G 新机 129.225.164.33，新旧两 IP 暂都钉专线，老机退役后删旧行。
+  'IP-CIDR,129.225.164.33/32,甲骨文专线,no-resolve',
   'IP-CIDR,129.225.171.78/32,甲骨文专线,no-resolve',
   'PROCESS-NAME,比特浏览器.exe,默认代理',
   'PROCESS-NAME,CefViewWing.exe,默认代理',

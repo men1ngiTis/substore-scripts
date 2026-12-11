@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-11 · 脚本版本 2026-12-11.3
+- 甲骨文迁移 Ubuntu 4C/24G 新机：置顶规则新增 `IP-CIDR,129.225.164.33/32,甲骨文专线,no-resolve`（新机 IP 同样钉日本专线，SSH/VNC 走日本出口）；老机 129.225.171.78 的钉暂保留至退役后删除。基于远程 2026-12-11.2 最新版修改（先拉远程对齐再改）。
+
 ## 2026-12-11 · 脚本版本 2026-12-11.2
 - 新增 Cloudflare Tunnel（`cloudflared`）直连放行：
   - `dns.fake-ip-filter` 追加 `+.argotunnel.com`，避免 `region1/2.v2.argotunnel.com` 解析为 `198.18.x.x` Fake-IP 导致 7844 端口 TLS 握手 EOF。
