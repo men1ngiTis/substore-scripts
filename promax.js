@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-10.5'
+yaml['x-promax-script-version'] = '2026-12-11.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -432,7 +432,11 @@ const myRules = [
   'DOMAIN-SUFFIX,googleapis.cn,默认代理',
   // Muse App（ai.today.android.app）的 API 域名 api.today.ai 被底板 China 规则集判直连，
   // 机主 2026-12-10 要求改走人工智能组；整段 today.ai 后缀一并钉，覆盖它家其他子域名
-  'DOMAIN-SUFFIX,today.ai,人工智能'
+  'DOMAIN-SUFFIX,today.ai,人工智能',
+  // 防 WebRTC 泄露（机主 2026-12-11 要求）：STUN 域名一律拒绝，防浏览器/应用经 STUN 探出真实 IP。
+  // 只拦域名不封 UDP 3478 端口，避免误伤语音通话；对进内核的流量有效（手机 VPN、路由器 TUN），
+  // 桌面系统代理模式下浏览器 UDP 不进内核，仍需浏览器扩展补齐。routerMode 下同样保留（已同步对侧）。
+  'DOMAIN-KEYWORD,stun,REJECT'
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
 

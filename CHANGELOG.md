@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-11 · 脚本版本 2026-12-11.1
+- 置顶规则新增防 WebRTC 泄露：`DOMAIN-KEYWORD,stun,REJECT`（机主要求）。只拦 STUN 域名、不封 UDP 3478 端口，避免误伤语音通话；对进内核的流量有效（手机 VPN、路由器 TUN，routerMode 同样保留、已同步对侧），桌面系统代理模式下浏览器 UDP 不进内核，仍需浏览器扩展补齐。基于反重力 2026-12-10.5 最新版修改（先拉远程对齐再改）。
+
 ## 2026-12-10 · 脚本版本 2026-12-10.5
 - 新增可选场景参数 `routerMode` 与 `smartMode`（通过 `$arguments` 传入，默认关闭，原 `promax` 文件产出与 FlClash 行为完全不变）：
   - `routerMode: true`：面向 OpenWrt `nikki` 主路由场景，自动过滤 `PROCESS-NAME` 桌面进程规则、设置 `find-process-mode: off`、关闭 `tun.auto-route` / `auto-redirect` / `auto-detect-interface`，并继续与原 `promax` 共用同一份 `myRules` 与分流规则，实现规则修改自动同步。
