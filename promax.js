@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-11.1'
+yaml['x-promax-script-version'] = '2026-12-11.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -408,6 +408,11 @@ if (!groups.some(g => g.name === '甲骨文专线')) {
 //    GitHub 同理：geosite 数据库把 GitHub 归在 microsoft 类别里，底板让 microsoft 整体直连，
 //    GitHub 在国内跟着直连等于不可用（2026-12-04 日志实证），故用 GEOSITE,github + 三个域名后缀钉到「默认代理」）
 const myRules = [
+  // Cloudflare Tunnel (cloudflared) 直连放行（2026-12-11 机主要求）：
+  // 7844 端口需直连真实 Cloudflare Edge IP，避免经代理转发或域名落入 Fake-IP 导致 TLS 握手 EOF
+  'DOMAIN-SUFFIX,argotunnel.com,DIRECT',
+  'IP-CIDR,198.41.192.0/24,DIRECT,no-resolve',
+  'IP-CIDR,198.41.200.0/24,DIRECT,no-resolve',
   'IP-CIDR,96.44.177.105/32,默认代理,no-resolve',
   'IP-CIDR,216.36.125.61/32,默认代理,no-resolve',
   'IP-CIDR,54.179.84.253/32,默认代理,no-resolve',
@@ -439,6 +444,13 @@ const myRules = [
   'DOMAIN-KEYWORD,stun,REJECT'
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
+
+// 5b) DNS fake-ip-filter 追加 +.argotunnel.com，避免 cloudflared 的 v2.argotunnel.com 解析成 Fake-IP
+if (yaml.dns && Array.isArray(yaml.dns['fake-ip-filter'])) {
+  if (!yaml.dns['fake-ip-filter'].includes('+.argotunnel.com')) {
+    yaml.dns['fake-ip-filter'].push('+.argotunnel.com')
+  }
+}
 
 // 6) 去掉底板自带的 ukwifi（机主要求：每次 provider 拉取 404 报错很烦）：
 //    rule-provider、同名分组、以及 rules 里引用它的条目一并删除，防悬空引用导致 mihomo 报错

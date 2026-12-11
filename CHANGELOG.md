@@ -1,5 +1,10 @@
 # 更新日志
 
+## 2026-12-11 · 脚本版本 2026-12-11.2
+- 新增 Cloudflare Tunnel（`cloudflared`）直连放行：
+  - `dns.fake-ip-filter` 追加 `+.argotunnel.com`，避免 `region1/2.v2.argotunnel.com` 解析为 `198.18.x.x` Fake-IP 导致 7844 端口 TLS 握手 EOF。
+  - 置顶规则 `myRules` 最前面新增 `DOMAIN-SUFFIX,argotunnel.com,DIRECT`、`IP-CIDR,198.41.192.0/24,DIRECT,no-resolve`、`IP-CIDR,198.41.200.0/24,DIRECT,no-resolve`，让 `cloudflared` 直连真实 Cloudflare Edge IP（已同步 RAX3000M 主路由；`promax` 与 `promax-router` 均生效，Armbian 旁路由未动）。
+
 ## 2026-12-11 · 脚本版本 2026-12-11.1
 - 置顶规则新增防 WebRTC 泄露：`DOMAIN-KEYWORD,stun,REJECT`（机主要求）。只拦 STUN 域名、不封 UDP 3478 端口，避免误伤语音通话；对进内核的流量有效（手机 VPN、路由器 TUN，routerMode 同样保留、已同步对侧），桌面系统代理模式下浏览器 UDP 不进内核，仍需浏览器扩展补齐。基于反重力 2026-12-10.5 最新版修改（先拉远程对齐再改）。
 
