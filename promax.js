@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-11.4'
+yaml['x-promax-script-version'] = '2026-12-12.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -288,8 +288,8 @@ for (const g of groups) {
 // 4d) Antigravity 专用组（2026-12-08 机主要求）：只放 YINNET 节点，方便把 Antigravity 的出口
 //     固定在一台机器上（此前它与 Google 后端的长连接频繁中途终止，已建议固定出口）。
 //     yinnetNames 来自 YINNET 订阅与节点池交集，SS 已在第 2 步过滤掉，故组内只有
-//     Reality / HY2 / XHTTP / WS 四个节点。不加任何分流规则，是否把 Antigravity 流量
-//     指过来由机主在客户端决定。
+//     Reality / HY2 / XHTTP / WS 四个节点。具体流向由第 5 步 myRules 置顶规则强制指过来，
+//     确保 Antigravity 流量只走 YINNET，不漏走其他节点。
 //     位置（机主 2026-12-08 定）：放在组列表最后——以后新加的组一律追加到最后，
 //     除非机主另有要求，不要再往前面插。配套隐藏子组「Antigravity自动」（url-test，
 //     机主要求加在组内第一位作默认）；其余成员顺序 HY2 / XHTTP / WS / Reality：
@@ -407,7 +407,18 @@ if (!groups.some(g => g.name === '甲骨文专线')) {
 //    2026-12-04 实测连接挂在 0B/s、24 个应用全堵在“等待中”，故整组 Play 域名钉死到「默认代理」；
 //    GitHub 同理：geosite 数据库把 GitHub 归在 microsoft 类别里，底板让 microsoft 整体直连，
 //    GitHub 在国内跟着直连等于不可用（2026-12-04 日志实证），故用 GEOSITE,github + 三个域名后缀钉到「默认代理」）
+const agTarget = (yaml['proxy-groups'] || []).some(g => g.name === 'Antigravity') ? 'Antigravity' : '美国策略'
 const myRules = [
+  // Antigravity 专属分流（2026-12-12 机主要求）：只走「Antigravity」组（全组均为 YINNET 节点），
+  // 防止落入「人工智能」/「谷歌服务」/「兜底流量」而漏走 Dedirock、AWS 或机场节点。
+  // routerMode 会自动剔除下方的 PROCESS-NAME，域名规则在 FlClash 与 RAX3000M 主路由均生效。
+  `DOMAIN-KEYWORD,antigravity,${agTarget}`,
+  `DOMAIN-KEYWORD,cloudcode,${agTarget}`,
+  `DOMAIN,aicode.googleapis.com,${agTarget}`,
+  `DOMAIN-SUFFIX,generativelanguage.googleapis.com,${agTarget}`,
+  `DOMAIN,gemini-api-docs-mcp.dev,${agTarget}`,
+  `PROCESS-NAME,Antigravity.exe,${agTarget}`,
+  `PROCESS-NAME,language_server_windows_x64.exe,${agTarget}`,
   // Cloudflare Tunnel (cloudflared) 直连放行（2026-12-11 机主要求）：
   // 7844 端口需直连真实 Cloudflare Edge IP，避免经代理转发或域名落入 Fake-IP 导致 TLS 握手 EOF
   'DOMAIN-SUFFIX,argotunnel.com,DIRECT',

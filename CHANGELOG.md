@@ -1,5 +1,11 @@
 # 更新日志
 
+## 2026-12-12 · 脚本版本 2026-12-12.1
+- 置顶规则新增 Antigravity 专属锁死分流，确保只走「Antigravity」组（全组仅含 YINNET 节点，不再漏走人工智能/谷歌服务/兜底流量里的 Dedirock、AWS 或机场节点）：
+  - 域名规则（FlClash 与 `routerMode` 主路由共用）：`DOMAIN-KEYWORD,antigravity,Antigravity`、`DOMAIN-KEYWORD,cloudcode,Antigravity`、`DOMAIN,aicode.googleapis.com,Antigravity`、`DOMAIN-SUFFIX,generativelanguage.googleapis.com,Antigravity`、`DOMAIN,gemini-api-docs-mcp.dev,Antigravity`。
+  - 进程规则（FlClash 专用，`routerMode` 自动剔除）：`PROCESS-NAME,Antigravity.exe,Antigravity`、`PROCESS-NAME,language_server_windows_x64.exe,Antigravity`。
+  - 附带保护：若极端情况 `Antigravity` 组不存在则自动回退 `美国策略`，防止配置校验失败。
+
 ## 2026-12-11 · 脚本版本 2026-12-11.4
 - 甲骨文老机已退役：删除置顶规则里老 IP `129.225.171.78/32` 的甲骨文专线钉，只保留新机 129.225.164.33。基于远程 2026-12-11.3 最新版修改（先拉远程对齐再改）。
 
