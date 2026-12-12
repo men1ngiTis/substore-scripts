@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-12 · 脚本版本 2026-12-12.2
+- 置顶规则新增 Google Fonts 分流（机主要求）：`DOMAIN-SUFFIX,fonts.gstatic.com,谷歌服务` 与 `DOMAIN-SUFFIX,fonts.googleapis.com,谷歌服务`。基于远程 2026-12-12.1 最新版修改（先拉对齐再改）。
+
 ## 2026-12-12 · 脚本版本 2026-12-12.1
 - 置顶规则新增 Antigravity 专属锁死分流，确保只走「Antigravity」组（全组仅含 YINNET 节点，不再漏走人工智能/谷歌服务/兜底流量里的 Dedirock、AWS 或机场节点）：
   - 域名规则（FlClash 与 `routerMode` 主路由共用）：`DOMAIN-KEYWORD,antigravity,Antigravity`、`DOMAIN-KEYWORD,cloudcode,Antigravity`、`DOMAIN,aicode.googleapis.com,Antigravity`、`DOMAIN-SUFFIX,generativelanguage.googleapis.com,Antigravity`、`DOMAIN,gemini-api-docs-mcp.dev,Antigravity`。

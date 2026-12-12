@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-12.1'
+yaml['x-promax-script-version'] = '2026-12-12.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -453,7 +453,10 @@ const myRules = [
   // 防 WebRTC 泄露（机主 2026-12-11 要求）：STUN 域名一律拒绝，防浏览器/应用经 STUN 探出真实 IP。
   // 只拦域名不封 UDP 3478 端口，避免误伤语音通话；对进内核的流量有效（手机 VPN、路由器 TUN），
   // 桌面系统代理模式下浏览器 UDP 不进内核，仍需浏览器扩展补齐。routerMode 下同样保留（已同步对侧）。
-  'DOMAIN-KEYWORD,stun,REJECT'
+  'DOMAIN-KEYWORD,stun,REJECT',
+  // Google Fonts 两个域名钉谷歌服务组（机主 2026-12-12 要求，Gemini 页面字体加载走谷歌组）
+  'DOMAIN-SUFFIX,fonts.gstatic.com,谷歌服务',
+  'DOMAIN-SUFFIX,fonts.googleapis.com,谷歌服务'
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
 
