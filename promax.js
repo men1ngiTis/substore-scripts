@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-13.1'
+yaml['x-promax-script-version'] = '2026-12-13.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -423,6 +423,9 @@ if (jpHomeNodes.length) {
   if (!groups.some(g => g.name === '日本家宽')) {
     groups.push({ name: '日本家宽', type: 'select', proxies: jpHomeNodes.map(p => p.name) })
   }
+  // 「日本家宽」挂进「默认代理」成员末尾（机主 2026-12-13 要求：默认代理里能直接选家宽组）
+  const mainG = groups.find(g => g.name === '默认代理')
+  if (mainG && Array.isArray(mainG.proxies) && !mainG.proxies.includes('日本家宽')) mainG.proxies.push('日本家宽')
 }
 
 // 5) 自定义分流规则置顶（以前在 FlClash 里逐条加的那些走默认代理；
