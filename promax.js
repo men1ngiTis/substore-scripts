@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-13.2'
+yaml['x-promax-script-version'] = '2026-12-13.3'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -188,14 +188,20 @@ if (usg && groups.some(g => g.name === '自建美国')) {
   if (!Array.isArray(usg.proxies)) usg.proxies = []
   if (!usg.proxies.includes('自建美国')) usg.proxies.unshift('自建美国')
 }
-// 自建亚洲 + 自建美国加进每个策略组（2026-12-06 机主要求：除了美国策略都加；美国策略已有自建美国在首位，不再加自建亚洲）。
-// 范围：非隐藏的 select 型应用/地区策略组 + 故障转移（fallback）；追加在成员末尾，不改变各组默认选中。
+// 自建亚洲 + 自建美国加进应用组（2026-12-06 机主要求；2026-12-13 机主改：带「策略」的地区组
+// 一律不放自建组——香港/台湾/狮城/日本/韩国/欧盟策略等删除自建亚洲+自建美国，
+// 美国策略只保留首位的自建美国、删除自建亚洲）。
+// 范围：非隐藏的 select 型应用组 + 故障转移（fallback）；追加在成员末尾，不改变各组默认选中。
 // 不加：全球手动（链式前置，防环）、我的链式、自建亚洲/自建美国自身、直接连接、油管视频（在 4b 加 -油管 克隆版，防 Dedirock 出口混入）、
-//       url-test/load-balance 自动组与隐藏克隆组。自建组内只有节点、不引用其他组，加进任何组都不会成环。
+//       全部「*策略」组、url-test/load-balance 自动组与隐藏克隆组。自建组内只有节点、不引用其他组，加进任何组都不会成环。
 const ownGroupNames = ['自建亚洲', '自建美国'].filter(n => groups.some(g => g.name === n))
 const skipOwnHosts = new Set(['全球手动', '我的链式', '自建亚洲', '自建美国', '美国策略', '油管视频', '直接连接'])
 for (const g of groups) {
-  if (g.hidden || skipOwnHosts.has(g.name) || g.name.endsWith('-油管')) continue
+  if (g.name.endsWith('策略') && Array.isArray(g.proxies)) {
+    // 策略组清理：美国策略保留自建美国，其余策略组两个自建组都删
+    g.proxies = g.proxies.filter(n => n !== '自建亚洲' && (g.name === '美国策略' || n !== '自建美国'))
+  }
+  if (g.hidden || skipOwnHosts.has(g.name) || g.name.endsWith('-油管') || g.name.endsWith('策略')) continue
   if (g.type !== 'select' && g.name !== '故障转移') continue
   if (!Array.isArray(g.proxies)) g.proxies = []
   for (const n of ownGroupNames) {
