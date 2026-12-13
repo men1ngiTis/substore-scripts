@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-13 · 脚本版本 2026-12-13.1
+- 新增「日本家宽」组（组列表最后，机主要求）：Oracle 大阪网关收割 VPN Gate 日本志愿者家宽池（只留 hosting/proxy 均为 false 的住宅段、30 分钟保鲜），VLESS+WS 80 中转接入自动池+钉死两节点，server IP 直连防 DNS 死循环；UUID/WS 路径只存服务器端 fragment（jpHome* 四键），缺失时整组不生成。家宽节点排除出全部 include-all 组，纯手动 select、不挂规则。基于远程 2026-12-12.2 最新版修改（先拉对齐再改）。
+
 ## 2026-12-12 · 脚本版本 2026-12-12.2
 - 置顶规则新增 Google Fonts 分流（机主要求）：`DOMAIN-SUFFIX,fonts.gstatic.com,谷歌服务` 与 `DOMAIN-SUFFIX,fonts.googleapis.com,谷歌服务`。基于远程 2026-12-12.1 最新版修改（先拉对齐再改）。
 
