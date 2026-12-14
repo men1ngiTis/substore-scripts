@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-13.3'
+yaml['x-promax-script-version'] = '2026-12-14.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -107,15 +107,16 @@ const landings = [
 ]
 yaml.proxies = [...nodes, ...landings]
 
-// 3b) 日本家宽节点（机主 2026-12-13 要求）：Oracle 大阪网关收割 VPN Gate 日本志愿者家宽池
-//     （只留 hosting=false 且 proxy=false 的住宅段，每 30 分钟保鲜），经 VLESS+WS 80 中转
-//     入口接入；server 用 IP 直连防节点域名 DNS 死循环，Host 头保留域名。
-//     UUID/WS 路径在 $arguments fragment（jpHomePoolUuid/jpHomePoolPath/
-//     jpHomePinnedUuid/jpHomePinnedPath），缺失时整组不生成、不影响主配置。
+// 3b) 日本家宽节点（机主 2026-12-13 要求，2026-12-14 切 SS 直连）：Oracle 大阪网关收割
+//     VPN Gate 日本志愿者家宽池（只留 hosting=false 且 proxy=false 的住宅段，每 30 分钟保鲜），
+//     SS 直连 18443（自动池）/18444（钉死），OCI 安全列表已开放；旧 VLESS+WS 80 明文
+//     中转已下线（relay 服务保留）。server 用 IP 直连防节点域名 DNS 死循环。
+//     SS 密码在 $arguments fragment（jpHomePoolPassword/jpHomePinnedPassword），
+//     缺失时整组不生成、不影响主配置。
 //     流量经陌生人家宽：重要账号/支付不走这条线，只作手动选择组，不挂任何规则。
-const jpHomeNodes = (A.jpHomePoolUuid && A.jpHomePoolPath && A.jpHomePinnedUuid && A.jpHomePinnedPath) ? [
-  { name: '日本家宽-自动池', type: 'vless', server: '129.225.164.33', port: 80, uuid: A.jpHomePoolUuid, network: 'ws', tls: false, servername: 'jp.kirochan0804.cyou', 'ws-opts': { path: A.jpHomePoolPath, headers: { Host: 'jp.kirochan0804.cyou' } }, udp: true },
-  { name: '日本家宽-钉死', type: 'vless', server: '129.225.164.33', port: 80, uuid: A.jpHomePinnedUuid, network: 'ws', tls: false, servername: 'jp.kirochan0804.cyou', 'ws-opts': { path: A.jpHomePinnedPath, headers: { Host: 'jp.kirochan0804.cyou' } }, udp: true }
+const jpHomeNodes = (A.jpHomePoolPassword && A.jpHomePinnedPassword) ? [
+  { name: '日本家宽-自动池', type: 'ss', server: '129.225.164.33', port: 18443, cipher: 'chacha20-ietf-poly1305', password: A.jpHomePoolPassword, udp: true },
+  { name: '日本家宽-钉死', type: 'ss', server: '129.225.164.33', port: 18444, cipher: 'chacha20-ietf-poly1305', password: A.jpHomePinnedPassword, udp: true }
 ] : []
 yaml.proxies.push(...jpHomeNodes)
 
