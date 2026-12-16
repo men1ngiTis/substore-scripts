@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-16 · 脚本版本 2026-12-16.4
+- NectarLink / iroh 中继直连放行（机主要求）：置顶规则新增 `DOMAIN,iroh.kirochan.bond,DIRECT`、`DOMAIN-SUFFIX,iroh.link,DIRECT`，并在 `dns.fake-ip-filter` 追加 `iroh.kirochan.bond` 与 `+.iroh.link`，避免亚太中继与自定义中继走 Fake-IP 代理绕路。基于远程 2026-12-16.3 最新版修改（先拉对齐再改）。
+
 ## 2026-12-16 · 脚本版本 2026-12-16.3
 - Google Fonts 与静态图标资源改钉「香港策略」（纯机场非自建组，机主要求）：`DOMAIN-SUFFIX,fonts.gstatic.com,香港策略`、`DOMAIN-SUFFIX,fonts.googleapis.com,香港策略`、`DOMAIN,www.gstatic.com,香港策略`。谷歌服务总体继续留在自建美国（YINNET），解决 YINNET 访问 Google Fonts / gstatic 失败导致 Gemini 图标丢失的问题。基于远程 2026-12-16.2 最新版修改（先拉对齐再改）。
 

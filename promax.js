@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-16.3'
+yaml['x-promax-script-version'] = '2026-12-16.4'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -498,14 +498,21 @@ const myRules = [
   'DOMAIN,www.gstatic.com,香港策略',
   // voxl 浏览器远程桌面域名钉甲骨文 HY2 节点（机主 2026-12-16 要求；域名解析到 tailnet
   // 地址 100.64.16.53，只有甲骨文本身能连通，故不钉自建亚洲组、不钉甲骨文专线组）
-  'DOMAIN,voxl.kirochan0804.cyou,🇯🇵 日本大阪-Oracle-HY2'
+  'DOMAIN,voxl.kirochan0804.cyou,🇯🇵 日本大阪-Oracle-HY2',
+  // NectarLink / iroh 中继直连放行（机主 2026-12-16 要求）：
+  // 避免自定义中继 iroh.kirochan.bond 与 n0 官方中继（如 aps1-1.relay.n0.iroh.link）走代理绕路，
+  // 放行直连以确保中继落在亚洲并降低延迟
+  'DOMAIN,iroh.kirochan.bond,DIRECT',
+  'DOMAIN-SUFFIX,iroh.link,DIRECT'
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
 
-// 5b) DNS fake-ip-filter 追加 +.argotunnel.com，避免 cloudflared 的 v2.argotunnel.com 解析成 Fake-IP
+// 5b) DNS fake-ip-filter 追加直连域名，避免解析成 Fake-IP 导致握手/中继异常
 if (yaml.dns && Array.isArray(yaml.dns['fake-ip-filter'])) {
-  if (!yaml.dns['fake-ip-filter'].includes('+.argotunnel.com')) {
-    yaml.dns['fake-ip-filter'].push('+.argotunnel.com')
+  for (const domain of ['+.argotunnel.com', 'iroh.kirochan.bond', '+.iroh.link']) {
+    if (!yaml.dns['fake-ip-filter'].includes(domain)) {
+      yaml.dns['fake-ip-filter'].push(domain)
+    }
   }
 }
 
