@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-16.2'
+yaml['x-promax-script-version'] = '2026-12-16.3'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -490,9 +490,12 @@ const myRules = [
   // 只拦域名不封 UDP 3478 端口，避免误伤语音通话；对进内核的流量有效（手机 VPN、路由器 TUN），
   // 桌面系统代理模式下浏览器 UDP 不进内核，仍需浏览器扩展补齐。routerMode 下同样保留（已同步对侧）。
   'DOMAIN-KEYWORD,stun,REJECT',
-  // Google Fonts 两个域名钉谷歌服务组（机主 2026-12-12 要求，Gemini 页面字体加载走谷歌组）
-  'DOMAIN-SUFFIX,fonts.gstatic.com,谷歌服务',
-  'DOMAIN-SUFFIX,fonts.googleapis.com,谷歌服务',
+  // Google Fonts 与静态图标资源钉「香港策略」（纯机场节点、不含自建，机主 2026-12-16 要求）：
+  // 谷歌服务总体保留在自建美国（YINNET），但 YINNET 出口访问 fonts.gstatic.com / fonts.googleapis.com /
+  // www.gstatic.com 全部失败导致 Gemini 图标退化成残缺文字，故将这几个静态/字体域名单独分流到非自建组
+  'DOMAIN-SUFFIX,fonts.gstatic.com,香港策略',
+  'DOMAIN-SUFFIX,fonts.googleapis.com,香港策略',
+  'DOMAIN,www.gstatic.com,香港策略',
   // voxl 浏览器远程桌面域名钉甲骨文 HY2 节点（机主 2026-12-16 要求；域名解析到 tailnet
   // 地址 100.64.16.53，只有甲骨文本身能连通，故不钉自建亚洲组、不钉甲骨文专线组）
   'DOMAIN,voxl.kirochan0804.cyou,🇯🇵 日本大阪-Oracle-HY2'

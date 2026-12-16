@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-16 · 脚本版本 2026-12-16.3
+- Google Fonts 与静态图标资源改钉「香港策略」（纯机场非自建组，机主要求）：`DOMAIN-SUFFIX,fonts.gstatic.com,香港策略`、`DOMAIN-SUFFIX,fonts.googleapis.com,香港策略`、`DOMAIN,www.gstatic.com,香港策略`。谷歌服务总体继续留在自建美国（YINNET），解决 YINNET 访问 Google Fonts / gstatic 失败导致 Gemini 图标丢失的问题。基于远程 2026-12-16.2 最新版修改（先拉对齐再改）。
+
 ## 2026-12-16 · 脚本版本 2026-12-16.2
 - voxl 域名改钉甲骨文 HY2 节点（机主要求）：`DOMAIN,voxl.kirochan0804.cyou,🇯🇵 日本大阪-Oracle-HY2`。域名解析到 tailnet 地址 100.64.16.53，只有甲骨文本身能连通，自建亚洲组选到其他节点会打不开。
 
