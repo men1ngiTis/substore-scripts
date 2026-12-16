@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-16 · 脚本版本 2026-12-16.1
+- 置顶规则新增 voxl 域名分流（机主要求）：`DOMAIN,voxl.kirochan0804.cyou,自建亚洲`（原落兜底流量）。基于远程 2026-12-14.1 最新版修改（先拉对齐再改）。
+
 ## 2026-12-14 · 脚本版本 2026-12-14.1
 - 日本家宽切 SS 直连（机主要求）：OCI 安全列表开放 18443/18444 后，自动池/钉死两节点由 VLESS+WS 80 明文中转改为 SS 直连（chacha20-ietf-poly1305，server IP 直连），广州端到端验证出口日本干净住宅段；SS 密码只存服务器端 fragment（jpHomePoolPassword/jpHomePinnedPassword），旧 jpHome*Uuid/Path 四键废弃，relay 服务保留不动。基于远程 2026-12-13.3 最新版修改（先拉对齐再改）。
 

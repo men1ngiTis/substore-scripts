@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-14.1'
+yaml['x-promax-script-version'] = '2026-12-16.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -492,7 +492,9 @@ const myRules = [
   'DOMAIN-KEYWORD,stun,REJECT',
   // Google Fonts 两个域名钉谷歌服务组（机主 2026-12-12 要求，Gemini 页面字体加载走谷歌组）
   'DOMAIN-SUFFIX,fonts.gstatic.com,谷歌服务',
-  'DOMAIN-SUFFIX,fonts.googleapis.com,谷歌服务'
+  'DOMAIN-SUFFIX,fonts.googleapis.com,谷歌服务',
+  // voxl 浏览器远程桌面域名钉自建亚洲（机主 2026-12-16 要求，原落兜底流量）
+  'DOMAIN,voxl.kirochan0804.cyou,自建亚洲'
 ]
 yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.rules || [])]
 
