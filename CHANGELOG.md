@@ -1,5 +1,11 @@
 # 更新日志
 
+## 2026-12-18 · 脚本版本 2026-12-18.1
+- 修复江苏电信阿里 DoH 污染 `jp.kirochan0804.cyou`（返回 `221.228.32.13` 导致甲骨文节点 503 及域名直连失败）：
+  - 静态 `hosts` 写入 `jp.kirochan0804.cyou: 129.225.164.33` 并确保开启 `dns.use-hosts: true`。
+  - 置顶规则 `myRules` 新增 `DOMAIN,jp.kirochan0804.cyou,甲骨文专线`，与 IP 规则对齐。
+  - `dns.proxy-server-nameserver` 与 `dns.direct-nameserver` 将 `https://doh.pub/dns-query` 调至首位，`dns.alidns.com` 退居备选（已同步 RAX3000M 主路由）。
+
 ## 2026-12-16 · 脚本版本 2026-12-16.4
 - NectarLink / iroh 中继直连放行（机主要求）：置顶规则新增 `DOMAIN,iroh.kirochan.bond,DIRECT`、`DOMAIN-SUFFIX,iroh.link,DIRECT`，并在 `dns.fake-ip-filter` 追加 `iroh.kirochan.bond` 与 `+.iroh.link`，避免亚太中继与自定义中继走 Fake-IP 代理绕路。基于远程 2026-12-16.3 最新版修改（先拉对齐再改）。
 

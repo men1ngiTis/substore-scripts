@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-16.4'
+yaml['x-promax-script-version'] = '2026-12-18.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -468,6 +468,7 @@ const myRules = [
   // 不用为了连甲骨文去切默认代理组、影响其他流量（2026-12-10 机主要求）。
   // 2026-12-11 迁移到 Ubuntu 4C/24G 新机 129.225.164.33 并钉专线；老机已退役，旧 IP 钉已删。
   'IP-CIDR,129.225.164.33/32,甲骨文专线,no-resolve',
+  'DOMAIN,jp.kirochan0804.cyou,甲骨文专线',
   'PROCESS-NAME,比特浏览器.exe,默认代理',
   'PROCESS-NAME,CefViewWing.exe,默认代理',
   'PROCESS-NAME,MuMuNxDevice.exe,默认代理',
@@ -512,6 +513,24 @@ if (yaml.dns && Array.isArray(yaml.dns['fake-ip-filter'])) {
   for (const domain of ['+.argotunnel.com', 'iroh.kirochan.bond', '+.iroh.link']) {
     if (!yaml.dns['fake-ip-filter'].includes(domain)) {
       yaml.dns['fake-ip-filter'].push(domain)
+    }
+  }
+}
+
+// 5c) 防江苏电信阿里 DoH 污染 .cyou 域名（2026-12-18 实测 dns.alidns.com 将 jp.kirochan0804.cyou
+//     劫持为 221.228.32.13，而 doh.pub / 1.1.1.1 正常返回 129.225.164.33）：
+//     1) 静态 hosts 钉死 jp.kirochan0804.cyou -> 129.225.164.33，确保 Oracle-Reality / HY2 节点拨号不中招；
+//     2) proxy-server-nameserver / direct-nameserver 优先使用 doh.pub，阿里 DoH 退居备选。
+yaml.hosts = (yaml.hosts && typeof yaml.hosts === 'object' && !Array.isArray(yaml.hosts)) ? yaml.hosts : {}
+yaml.hosts['jp.kirochan0804.cyou'] = '129.225.164.33'
+if (yaml.dns && typeof yaml.dns === 'object') {
+  yaml.dns['use-hosts'] = true
+  for (const key of ['proxy-server-nameserver', 'direct-nameserver']) {
+    if (Array.isArray(yaml.dns[key]) && yaml.dns[key].includes('https://doh.pub/dns-query')) {
+      yaml.dns[key] = [
+        'https://doh.pub/dns-query',
+        ...yaml.dns[key].filter(u => u !== 'https://doh.pub/dns-query')
+      ]
     }
   }
 }
