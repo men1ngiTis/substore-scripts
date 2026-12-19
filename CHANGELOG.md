@@ -1,5 +1,10 @@
 # 更新日志
 
+## 2026-12-19 · 脚本版本 2026-12-19.1
+- 新增 Tailscale 与自定义 DERP 全链路直连放行（解决 Tailscale 走香港代理导致公网 IP 异常、DERP 延迟飙升至 2.5s+、Funnel 公网回源超时）：
+  - `myRules`（置于 `DOMAIN-KEYWORD,stun,REJECT` 之后，保留浏览器 WebRTC 防泄露）新增：`PROCESS-NAME,tailscale.exe,DIRECT`、`PROCESS-NAME,tailscaled.exe,DIRECT`（`routerMode` 自动剔除）、`DOMAIN,derp.291855406.xyz,DIRECT`、`DOMAIN-SUFFIX,ts.net,DIRECT`、`DOMAIN-SUFFIX,tailscale.com,DIRECT`、`DOMAIN-SUFFIX,tailscale.io,DIRECT`、`AND,((DST-PORT,3478),(NETWORK,UDP)),DIRECT`、`AND,((DST-PORT,41641),(NETWORK,UDP)),DIRECT`。
+  - `dns.fake-ip-filter` 追加 `+.lan`、`+.local`、`derp.291855406.xyz`、`+.ts.net`、`+.tailscale.com`、`+.tailscale.io`（已同步 RAX3000M 主路由）。
+
 ## 2026-12-18 · 脚本版本 2026-12-18.1
 - 修复江苏电信阿里 DoH 污染 `jp.kirochan0804.cyou`（返回 `221.228.32.13` 导致甲骨文节点 503 及域名直连失败）：
   - 静态 `hosts` 写入 `jp.kirochan0804.cyou: 129.225.164.33` 并确保开启 `dns.use-hosts: true`。

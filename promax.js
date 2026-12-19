@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-18.1'
+yaml['x-promax-script-version'] = '2026-12-19.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -491,6 +491,18 @@ const myRules = [
   // 只拦域名不封 UDP 3478 端口，避免误伤语音通话；对进内核的流量有效（手机 VPN、路由器 TUN），
   // 桌面系统代理模式下浏览器 UDP 不进内核，仍需浏览器扩展补齐。routerMode 下同样保留（已同步对侧）。
   'DOMAIN-KEYWORD,stun,REJECT',
+  // Tailscale 与自定义 DERP 直连放行（2026-12-19 排查定案）：
+  // 此前 tailscale.com 走香港代理、UDP 3478 STUN 探测按纯 IP 落入兜底代理，导致 netcheck 出口变成代理 IP
+  // 且 DERP 延迟飙升至 2.5s+、Funnel 公网回源超时。放行域名、FlClash 进程及纯 IP 的 UDP 3478/41641，
+  // 置于 DOMAIN-KEYWORD,stun,REJECT 之后以保留浏览器 WebRTC 防泄露。
+  'PROCESS-NAME,tailscale.exe,DIRECT',
+  'PROCESS-NAME,tailscaled.exe,DIRECT',
+  'DOMAIN,derp.291855406.xyz,DIRECT',
+  'DOMAIN-SUFFIX,ts.net,DIRECT',
+  'DOMAIN-SUFFIX,tailscale.com,DIRECT',
+  'DOMAIN-SUFFIX,tailscale.io,DIRECT',
+  'AND,((DST-PORT,3478),(NETWORK,UDP)),DIRECT',
+  'AND,((DST-PORT,41641),(NETWORK,UDP)),DIRECT',
   // Google Fonts 与静态图标资源钉「香港策略」（纯机场节点、不含自建，机主 2026-12-16 要求）：
   // 谷歌服务总体保留在自建美国（YINNET），但 YINNET 出口访问 fonts.gstatic.com / fonts.googleapis.com /
   // www.gstatic.com 全部失败导致 Gemini 图标退化成残缺文字，故将这几个静态/字体域名单独分流到非自建组
@@ -510,7 +522,17 @@ yaml.rules = [...myRules.filter(r => !(yaml.rules || []).includes(r)), ...(yaml.
 
 // 5b) DNS fake-ip-filter 追加直连域名，避免解析成 Fake-IP 导致握手/中继异常
 if (yaml.dns && Array.isArray(yaml.dns['fake-ip-filter'])) {
-  for (const domain of ['+.argotunnel.com', 'iroh.kirochan.bond', '+.iroh.link']) {
+  for (const domain of [
+    '+.lan',
+    '+.local',
+    '+.argotunnel.com',
+    'iroh.kirochan.bond',
+    '+.iroh.link',
+    'derp.291855406.xyz',
+    '+.ts.net',
+    '+.tailscale.com',
+    '+.tailscale.io'
+  ]) {
     if (!yaml.dns['fake-ip-filter'].includes(domain)) {
       yaml.dns['fake-ip-filter'].push(domain)
     }
