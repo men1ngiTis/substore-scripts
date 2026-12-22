@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-19.1'
+yaml['x-promax-script-version'] = '2026-12-22.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -23,41 +23,77 @@ let nodes = await produceArtifact({
 })
 // 五个 SS 只作链式落地，不进普通节点池（名字 = 五台面板的 SS 节点名，2026-11-28 统一命名）
 nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS|日本大阪-Oracle-SS|新加坡-AWS-SS|日本东京-AWS-SS/.test(p.name))
-// 2b) CDN 节点入口换 CF 优选 IP（机主要求：亚洲/美国 CDN 节点都加优选）。
-//     优选 IP 由 CFST 每 3 天扫描发布到 cfdata-results 的 results/ip.txt（格式 IP:8443），
-//     脚本每次运行时用 $substore.http.get 拉最新值，拉不到/格式不对时回退到当前已知 IP，
-//     这样 CFST 换 IP 后不用改脚本。只改 server 入口地址：回源靠 SNI/Host 域名区分，
-//     故 servername 与 ws/xhttp 的 Host 头一律保留原 CDN 域名，回源分离不受影响。
-//     不用 mihomo hosts 映射：hosts 会影响该域名的一切解析（规则/DNS），改 server 只作用于节点本身，
-//     测速与连接都直接打优选 IP。直连节点（Reality/HY2/SS）域名不在名单里，不动。
+// 2b) CDN 节点入口换 CF 优选地址（机主要求：亚洲/美国 CDN 节点都加优选）。
+//     优选地址由 CFST 发布到 cfdata-results 的 results/ip.txt（格式 IP:8443 或域名:端口），
+//     与 5 个自建订阅上的 cfdata-replace.js 共用同一缓存键 cfdata_best_host_v2（30 分钟刷新，
+//     30 天保留上次成功值兜底，无写死旧 IP 回退），兼容 IPv4 与优选域名。
+//     上面 produceArtifact(collection: clash) 已先跑过自建订阅的 cfdata-replace.js，正常情况
+//     此处直接命中缓存且节点已替换完毕（!cdnDomains.has(p.server) 跳过）；保留循环作为兜底，
+//     防止某条漏替。只改 server，端口与 SNI/Host 头一律保留原域名。
 const cdnDomains = new Set([
   'la.291855406.xyz', 'cdn.291855406.xyz', // Dedirock
   'ycdn.291855406.xyz', // YINNET
   'jcdn.kirochan0804.cyou', // 甲骨文大阪
   'sgcdn.kirochan.bond', 'tkcdn.kirochan.bond' // AWS 新加坡/东京
 ])
-let cfPreferredIp = '172.64.148.238'
-try {
-  const { body, statusCode } = await $substore.http.get({
-    url: 'https://raw.githubusercontent.com/men1ngiTis/cfdata-results/main/results/ip.txt',
-    timeout: 5000
-  })
-  const m = String(body || '').match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/)
-  if (statusCode === 200 && m) cfPreferredIp = m[0]
-} catch (e) { /* 拉取失败用回退 IP，不影响主配置 */ }
-yaml['x-cf-preferred-ip'] = cfPreferredIp
-for (const p of nodes) {
-  if (!cdnDomains.has(p.server)) continue
-  const domain = p.server
-  p.server = cfPreferredIp
-  if (!p.servername && !p.sni) p.servername = domain
-  const ws = p['ws-opts']
-  if (ws) {
-    ws.headers ??= {}
-    if (!ws.headers.Host && !ws.headers.host) ws.headers.Host = domain
+const cfCacheKey = 'cfdata_best_host_v2'
+const cfCacheTtl = 30 * 60 * 1000
+const cfStaleTtl = 30 * 24 * 60 * 60 * 1000
+const parseCfHost = line => {
+  const m = String(line || '').trim().match(/^([^\s:#/]+)(?::\d+)?(?:#.*)?$/)
+  if (!m) return ''
+  const h = m[1]
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(h)) {
+    return h.split('.').map(Number).every(n => n >= 0 && n <= 255) ? h : ''
   }
-  const xh = p['xhttp-opts']
-  if (xh && !xh.host) xh.host = domain
+  if (/^(?=.{1,253}$)(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/.test(h)) return h
+  return ''
+}
+const cfCache = typeof scriptResourceCache !== 'undefined' ? scriptResourceCache : null
+let cfCached = null
+try {
+  const raw = cfCache && cfCache.get(cfCacheKey)
+  if (raw) {
+    const obj = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (obj && typeof obj.host === 'string' && obj.host) cfCached = obj
+  }
+} catch (_) {}
+let cfPreferredHost = ''
+if (cfCached && cfCached.fetchedAt && (Date.now() - cfCached.fetchedAt < cfCacheTtl)) {
+  cfPreferredHost = cfCached.host
+} else {
+  try {
+    const { body, statusCode } = await $substore.http.get({
+      url: 'https://raw.githubusercontent.com/men1ngiTis/cfdata-results/main/results/ip.txt',
+      timeout: 6000
+    })
+    if (statusCode === 200 && body) {
+      for (const line of String(body).replace(/^\uFEFF/, '').split(/\r?\n/)) {
+        const h = parseCfHost(line)
+        if (h) { cfPreferredHost = h; break }
+      }
+      if (cfPreferredHost && cfCache) {
+        cfCache.set(cfCacheKey, JSON.stringify({ host: cfPreferredHost, fetchedAt: Date.now() }), cfStaleTtl)
+      }
+    }
+  } catch (e) { /* 拉取失败走历史缓存或保持原域名，不影响主配置 */ }
+  if (!cfPreferredHost && cfCached && cfCached.host) cfPreferredHost = cfCached.host
+}
+if (cfPreferredHost) {
+  yaml['x-cf-preferred-ip'] = cfPreferredHost
+  for (const p of nodes) {
+    if (!cdnDomains.has(p.server)) continue
+    const domain = p.server
+    p.server = cfPreferredHost
+    if (!p.servername && !p.sni) p.servername = domain
+    const ws = p['ws-opts']
+    if (ws) {
+      ws.headers ??= {}
+      if (!ws.headers.Host && !ws.headers.host) ws.headers.Host = domain
+    }
+    const xh = p['xhttp-opts']
+    if (xh && !xh.host) xh.host = domain
+  }
 }
 // 组合订阅会给节点名加国旗前缀，逐个订阅取到的名字没有——按去前缀的名字建对照表
 const stripFlag = n => n.replace(/^[^\p{L}\p{N}]+/u, '')

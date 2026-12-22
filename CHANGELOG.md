@@ -1,5 +1,11 @@
 # 更新日志
 
+## 2026-12-22 · 脚本版本 2026-12-22.1
+- 统一 CFData 优选地址替换链路，消除双层脚本缓存脑裂与 `zijian` / `singbox-arm` 漏替：
+  - 新增 `cfdata-replace.js`（内联部署至 `LA1` / `YINNET` / `ORACLE` / `AWSSG` / `AWSTK` 五个自建订阅，避免额外远端脚本拉取单点故障）。
+  - 统一使用 `scriptResourceCache` 键 `cfdata_best_host_v2`（JSON `{ host, fetchedAt }`，30 分钟刷新、30 天保留上次成功值用于失败兜底），修复原 `LA1` 脚本把 `gettime()` 过期时间当写入时间的 60 分钟实际周期问题。
+  - `promax.js` `2b)` 段对齐同一缓存键与 `parseCfHost()`（同时兼容 IPv4 与优选域名），去掉写死旧回退 IP `172.64.148.238`，在 `produceArtifact(clash)` 后直接命中共享缓存并保留幂等兜底替换。
+
 ## 2026-12-19 · 脚本版本 2026-12-19.1
 - 新增 Tailscale 与自定义 DERP 全链路直连放行（解决 Tailscale 走香港代理导致公网 IP 异常、DERP 延迟飙升至 2.5s+、Funnel 公网回源超时）：
   - `myRules`（置于 `DOMAIN-KEYWORD,stun,REJECT` 之后，保留浏览器 WebRTC 防泄露）新增：`PROCESS-NAME,tailscale.exe,DIRECT`、`PROCESS-NAME,tailscaled.exe,DIRECT`（`routerMode` 自动剔除）、`DOMAIN,derp.291855406.xyz,DIRECT`、`DOMAIN-SUFFIX,ts.net,DIRECT`、`DOMAIN-SUFFIX,tailscale.com,DIRECT`、`DOMAIN-SUFFIX,tailscale.io,DIRECT`、`AND,((DST-PORT,3478),(NETWORK,UDP)),DIRECT`、`AND,((DST-PORT,41641),(NETWORK,UDP)),DIRECT`。
