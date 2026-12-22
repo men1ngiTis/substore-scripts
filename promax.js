@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-22.1'
+yaml['x-promax-script-version'] = '2026-12-22.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -33,7 +33,7 @@ nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS|日本大阪
 const cdnDomains = new Set([
   'la.291855406.xyz', 'cdn.291855406.xyz', // Dedirock
   'ycdn.291855406.xyz', // YINNET
-  'jcdn.kirochan0804.cyou', // 甲骨文大阪
+  'jcdn.kirochan.bond', // 甲骨文大阪（已从被阻断的 .cyou 迁至 .bond）
   'sgcdn.kirochan.bond', 'tkcdn.kirochan.bond' // AWS 新加坡/东京
 ])
 const cfCacheKey = 'cfdata_best_host_v2'
@@ -136,7 +136,7 @@ for (const p of nodes) {
 const landings = [
   { name: '链式落地-Dedirock', type: 'ss', server: 'no.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOldPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-YINNET', type: 'ss', server: 'us.291855406.xyz', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssYinnetPassword, udp: true, 'dialer-proxy': '全球手动' },
-  { name: '链式落地-Oracle', type: 'ss', server: 'jp.kirochan0804.cyou', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOraclePassword, udp: true, 'dialer-proxy': '全球手动' },
+  { name: '链式落地-Oracle', type: 'ss', server: 'jp.kirochan.bond', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOraclePassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-AWS新加坡', type: 'ss', server: 'sg.kirochan.bond', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssAwsSgPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-AWS东京', type: 'ss', server: 'tk.kirochan.bond', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssAwsTkPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-UR', type: 'http', server: A.urServer, port: A.urPort || 7149, tls: true, 'dialer-proxy': '全球手动' }
@@ -504,7 +504,7 @@ const myRules = [
   // 不用为了连甲骨文去切默认代理组、影响其他流量（2026-12-10 机主要求）。
   // 2026-12-11 迁移到 Ubuntu 4C/24G 新机 129.225.164.33 并钉专线；老机已退役，旧 IP 钉已删。
   'IP-CIDR,129.225.164.33/32,甲骨文专线,no-resolve',
-  'DOMAIN,jp.kirochan0804.cyou,甲骨文专线',
+  'DOMAIN,jp.kirochan.bond,甲骨文专线',
   'PROCESS-NAME,比特浏览器.exe,默认代理',
   'PROCESS-NAME,CefViewWing.exe,默认代理',
   'PROCESS-NAME,MuMuNxDevice.exe,默认代理',
@@ -575,12 +575,12 @@ if (yaml.dns && Array.isArray(yaml.dns['fake-ip-filter'])) {
   }
 }
 
-// 5c) 防江苏电信阿里 DoH 污染 .cyou 域名（2026-12-18 实测 dns.alidns.com 将 jp.kirochan0804.cyou
-//     劫持为 221.228.32.13，而 doh.pub / 1.1.1.1 正常返回 129.225.164.33）：
-//     1) 静态 hosts 钉死 jp.kirochan0804.cyou -> 129.225.164.33，确保 Oracle-Reality / HY2 节点拨号不中招；
+// 5c) 防江苏电信阿里 DoH 污染（2026-12-18 曾遇 .cyou DNS 污染，2026-12-22 已实锤 *.kirochan0804.cyou
+//     遭江苏电信 DNS + TLS SNI TCP RST 双重阻断并迁至 jp/jcdn.kirochan.bond）：
+//     1) 静态 hosts 钉死 jp.kirochan.bond -> 129.225.164.33，确保 Oracle-Reality / HY2 节点拨号更稳；
 //     2) proxy-server-nameserver / direct-nameserver 优先使用 doh.pub，阿里 DoH 退居备选。
 yaml.hosts = (yaml.hosts && typeof yaml.hosts === 'object' && !Array.isArray(yaml.hosts)) ? yaml.hosts : {}
-yaml.hosts['jp.kirochan0804.cyou'] = '129.225.164.33'
+yaml.hosts['jp.kirochan.bond'] = '129.225.164.33'
 if (yaml.dns && typeof yaml.dns === 'object') {
   yaml.dns['use-hosts'] = true
   for (const key of ['proxy-server-nameserver', 'direct-nameserver']) {

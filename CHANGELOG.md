@@ -1,5 +1,10 @@
 # 更新日志
 
+## 2026-12-22 · 脚本版本 2026-12-22.2
+- 甲骨文大阪节点域名与 SNI 由 `*.kirochan0804.cyou` 迁移至 `*.kirochan.bond`（2026-12-22 飞牛 OECT 实测江苏电信对 `*.kirochan0804.cyou` 实施 DNS 污染 `221.228.32.13` + TLS SNI TCP RST `errno=104` 双重阻断，直连与 CF 入口均复位，而 `.bond` 正常）：
+  - `cfdata-replace.js`：`CFDATA_CDN_DOMAINS` 将 `jcdn.kirochan0804.cyou` 替换为 `jcdn.kirochan.bond`（并同步 Dedirock Sub-Store 内联副本）。
+  - `promax.js`：`cdnDomains`、`链式落地-Oracle`、`myRules`、`yaml.hosts` 静态钉死全面切至 `jp.kirochan.bond` / `jcdn.kirochan.bond`（`voxl.kirochan0804.cyou` 保留不动）。
+
 ## 2026-12-22 · 脚本版本 2026-12-22.1
 - 统一 CFData 优选地址替换链路，消除双层脚本缓存脑裂与 `zijian` / `singbox-arm` 漏替：
   - 新增 `cfdata-replace.js`（内联部署至 `LA1` / `YINNET` / `ORACLE` / `AWSSG` / `AWSTK` 五个自建订阅，避免额外远端脚本拉取单点故障）。

@@ -11,7 +11,7 @@ const CFDATA_STALE_TTL = 30 * 24 * 60 * 60 * 1000; // 30 天保留上次成功�
 const CFDATA_CDN_DOMAINS = new Set([
   "la.291855406.xyz", "cdn.291855406.xyz", // Dedirock
   "ycdn.291855406.xyz",                    // YINNET
-  "jcdn.kirochan0804.cyou",                // Oracle 大阪
+  "jcdn.kirochan.bond",                    // Oracle 大阪（已从被阻断的 .cyou 迁至 .bond）
   "sgcdn.kirochan.bond", "tkcdn.kirochan.bond" // AWS 新加坡 / 东京
 ]);
 
