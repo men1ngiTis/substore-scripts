@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-23 · 脚本版本 2026-12-23.1
+- 新增 Panstar（小妈云 LAX Premium DC2，38.189.55.91）自建机接入：订阅 `PANSTAR` 已在 Sub-Store 并加入 `clash`/`zijian` 组合；`promax.js` 的 `ownBySub` 循环加 `PANSTAR`，其节点（Reality/HY2/Reality-8444/HY2-8443/CDN）并入「自建美国」；`美国LA-Panstar-SS` 按其余五台 SS 同规则过滤出普通节点池；`cdnDomains` 加 `pcdn.291855406.xyz` 走 CF 优选；订阅信息组补 `PANSTAR: 'Panstar美国'` 与套餐流量 512 GiB。「自建美国-油管」克隆组保持只含 YINNET 不变。
+
 ## 2026-12-22 · 脚本版本 2026-12-22.2
 - 甲骨文大阪节点域名与 SNI 由 `*.kirochan0804.cyou` 迁移至 `*.kirochan.bond`（2026-12-22 飞牛 OECT 实测江苏电信对 `*.kirochan0804.cyou` 实施 DNS 污染 `221.228.32.13` + TLS SNI TCP RST `errno=104` 双重阻断，直连与 CF 入口均复位，而 `.bond` 正常）：
   - `cfdata-replace.js`：`CFDATA_CDN_DOMAINS` 将 `jcdn.kirochan0804.cyou` 替换为 `jcdn.kirochan.bond`（并同步 Dedirock Sub-Store 内联副本）。
