@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-24 · 脚本版本 2026-12-24.1
+- Panstar（小妈）节点加回「自建美国-油管」克隆组（机主要求）：新增 `ytUsNames = YINNET + PANSTAR` 作为油管克隆版自建美国成员，含其自动/均衡-散列/均衡-轮询三个隐藏子组；Dedirock 仍排除在油管通道外，「Antigravity」组仍只含 YINNET 不变。基于远程 2026-12-23.1 最新版修改（先拉对齐再改）。
+
 ## 2026-12-23 · 脚本版本 2026-12-23.1
 - 新增 Panstar（小妈云 LAX Premium DC2，38.189.55.91）自建机接入：订阅 `PANSTAR` 已在 Sub-Store 并加入 `clash`/`zijian` 组合；`promax.js` 的 `ownBySub` 循环加 `PANSTAR`，其节点（Reality/HY2/Reality-8444/HY2-8443/CDN）并入「自建美国」；`美国LA-Panstar-SS` 按其余五台 SS 同规则过滤出普通节点池；`cdnDomains` 加 `pcdn.291855406.xyz` 走 CF 优选；订阅信息组补 `PANSTAR: 'Panstar美国'` 与套餐流量 512 GiB。「自建美国-油管」克隆组保持只含 YINNET 不变。
 

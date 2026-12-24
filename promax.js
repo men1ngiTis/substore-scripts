@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-23.1'
+yaml['x-promax-script-version'] = '2026-12-24.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -180,6 +180,9 @@ const dedup = arr => [...new Set(arr)]
 const asiaNames = dedup([...ownBySub.ORACLE, ...ownBySub.AWSSG, ...ownBySub.AWSTK])
 const usNames = dedup([...ownBySub.LA1, ...ownBySub.YINNET, ...ownBySub.PANSTAR])
 const yinnetNames = ownBySub.YINNET
+// 油管克隆版自建美国成员：YINNET + Panstar（2026-12-24 机主要求把小妈节点加回油管组；
+// Dedirock 仍排除在外，Antigravity 组仍只含 YINNET 不变）
+const ytUsNames = dedup([...ownBySub.YINNET, ...ownBySub.PANSTAR])
 // 建一个自建组 + 三个隐藏子组（自动/均衡-散列/均衡-轮询，仿底板地区子组）
 function addOwnGroup(name, names) {
   if (!names.length || groups.some(g => g.name === name)) return
@@ -250,7 +253,7 @@ for (const g of groups) {
 // 4b) 油管专用通道：YouTube 的评论接口（youtubei）对 Dedirock 的机房出口不返回数据
 //     （2026-12-04 用户实测：走 Dedirock 评论无限骨架屏，走 YINNET、香港都正常），
 //     故给「油管视频」换上一套全程碰不到 Dedirock 的克隆组（全部隐藏，只在油管视频里作选项）：
-//     自建亚洲-油管含全部亚洲节点（甲骨文/AWS 新加坡/AWS 东京），自建美国-油管只含 YINNET 节点；
+//     自建亚洲-油管含全部亚洲节点（甲骨文/AWS 新加坡/AWS 东京），自建美国-油管含 YINNET + Panstar 节点（2026-12-24 起）；
 //     美国 include-all 子组克隆时 exclude-filter 追加 Dedirock；「默认代理」克隆里去掉「我的链式」（落地里含 Dedirock 出口）；
 //     各克隆成员里的自建亚洲/自建美国/美国策略/故障转移一律换成克隆版。
 //     「全球手动」不克隆——在里面手选节点是明确动作，不在本次处理范围。
@@ -262,7 +265,7 @@ const ytMap = n => ({
   '故障转移': '故障转移' + ytSfx,
   '默认代理': '默认代理' + ytSfx
 }[n] || n)
-if (asiaNames.length || yinnetNames.length) {
+if (asiaNames.length || ytUsNames.length) {
   function addYtOwnGroup(name, names) {
     if (!names.length || groups.some(g => g.name === name + ytSfx)) return
     const subs = [
@@ -278,7 +281,7 @@ if (asiaNames.length || yinnetNames.length) {
     groups.push({ name: name + ytSfx, type: 'select', hidden: true, proxies: [name + '自动' + ytSfx, name + '均衡-散列' + ytSfx, name + '均衡-轮询' + ytSfx, ...names] })
   }
   addYtOwnGroup('自建亚洲', asiaNames)
-  addYtOwnGroup('自建美国', yinnetNames)
+  addYtOwnGroup('自建美国', ytUsNames)
   for (const src of ['美国自动', '美国均衡-散列', '美国均衡-轮询']) {
     const g = groups.find(x => x.name === src)
     if (g && !groups.some(x => x.name === src + ytSfx)) {
