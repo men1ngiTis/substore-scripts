@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-26.1'
+yaml['x-promax-script-version'] = '2026-12-26.3'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -181,6 +181,9 @@ const dedup = arr => [...new Set(arr)]
 const asiaNames = dedup([...ownBySub.ORACLE, ...ownBySub.AWSSG, ...ownBySub.AWSTK])
 const usNames = dedup([...ownBySub.LA1, ...ownBySub.YINNET, ...ownBySub.PANSTAR, ...ownBySub.CST])
 const yinnetNames = ownBySub.YINNET
+// Antigravity 组额外成员（2026-12-26 机主要求）：小妈/CST 上带 -YINNET 后缀的节点
+// （经 YINNET 落地的那批）也加进 Antigravity 专线组
+const agExtraNames = dedup([...ownBySub.PANSTAR, ...ownBySub.CST].filter(n => n.endsWith('-YINNET')))
 // 油管克隆版自建美国成员：YINNET + Panstar（2026-12-24 机主要求把小妈节点加回油管组；
 // Dedirock 仍排除在外，Antigravity 组仍只含 YINNET 不变）
 const ytUsNames = dedup([...ownBySub.YINNET, ...ownBySub.PANSTAR, ...ownBySub.CST])
@@ -357,7 +360,7 @@ for (const g of groups) {
 //     （vision 流控）不互通，Reality 放最后避免手选时误触。
 if (yinnetNames.length && !groups.some(g => g.name === 'Antigravity')) {
   const agOrder = ['-HY2', '-XHTTP', '-WS', '-Reality']
-  const agNames = [...yinnetNames].sort((a, b) => {
+  const agNames = [...yinnetNames, ...agExtraNames].sort((a, b) => {
     const ia = agOrder.findIndex(s => a.endsWith(s)), ib = agOrder.findIndex(s => b.endsWith(s))
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
   })
@@ -610,6 +613,18 @@ for (const g of yaml['proxy-groups']) {
   if (Array.isArray(g.proxies)) g.proxies = g.proxies.filter(n => !/^ukwifi$/i.test(n))
 }
 yaml.rules = (yaml.rules || []).filter(r => !/^RULE-SET,ukwifi(,|$)/i.test(r) && !/,ukwifi$/i.test(r))
+
+// 6b) 小报告广告域名拦截（机主 2026-12-26 要求）：rule-provider xiaobaogao + RULE-SET 置于 rules 最前 REJECT
+yaml['rule-providers'] = yaml['rule-providers'] || {}
+yaml['rule-providers'].xiaobaogao = {
+  type: 'http',
+  behavior: 'domain',
+  format: 'text',
+  url: 'https://bufanche.com/xiaobaogao/rules/clash.txt',
+  interval: 86400
+}
+yaml.rules = (yaml.rules || []).filter(r => !/^RULE-SET,xiaobaogao(,|$)/i.test(r))
+yaml.rules.unshift('RULE-SET,xiaobaogao,REJECT')
 
 // 7) 删掉底板全部 external-ui* 字段（2026-12-08 排查定案）：
 //    报错 Error downloading UI: can't download file: Get "": unsupported protocol scheme ""

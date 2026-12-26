@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2026-12-26 · 脚本版本 2026-12-26.3
+- 新增小报告广告域名拦截（机主要求）：`rule-providers.xiaobaogao`（http/domain/text，https://bufanche.com/xiaobaogao/rules/clash.txt，interval 86400）+ `RULE-SET,xiaobaogao,REJECT` 置于 rules 最前。
+- 2026-12-26.2：Antigravity 组加入 Panstar/CST 代 YINNET 节点（-YINNET 后缀）。
+
 ## 2026-12-26 · 脚本版本 2026-12-26.1
 - 新增 CSTServer LACN2（38.189.51.53，cst.woshishabi.cv）自建机接入：订阅 `CST` 已在 Sub-Store 并加入 `clash`/`zijian` 组合（Antigravity 部署节点）；`promax.js` 的 `ownBySub` 循环加 `CST`，其节点并入「自建美国」与「自建美国-油管」；`美国LA-CST-SS` 按其余 SS 同规则过滤出普通节点池；`cdnDomains` 加 `ccdn.woshishabi.cv` 走 CF 优选；订阅信息组补 `CST: 'CST美国'` 与套餐流量 1024 GiB。
 
