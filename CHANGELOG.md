@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-30 · 脚本版本 2026-12-30.2
+- Antigravity 组加入小妈/CST 的 -Joysol 中转节点（机主要求，像 CST 的 -YINNET 那样）：`agExtraNames` 过滤后缀由仅 `-YINNET` 扩为 `-YINNET` 或 `-Joysol`，小妈/CST 上 9444/9443 两个经 Joysol 落地的中转入站随订阅进组。
+
 ## 2026-12-30 · 脚本版本 2026-12-30.1
 - 新增 Joysol 圣何塞纯落地机（`204.202.11.173:53214`，SS-2022 `2022-blake3-aes-128-gcm`）接入：`landings` 新增静态落地「链式落地-Joysol」（`dialer-proxy: 全球手动`，密码经 `$arguments.ssJoysolPassword` 传入），自动加入「我的链式」组且不进普通节点池；置顶规则补上 `IP-CIDR,204.202.11.173/32,默认代理,no-resolve`。
 

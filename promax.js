@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-30.1'
+yaml['x-promax-script-version'] = '2026-12-30.2'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -184,7 +184,8 @@ const usNames = dedup([...ownBySub.LA1, ...ownBySub.YINNET, ...ownBySub.PANSTAR,
 const yinnetNames = ownBySub.YINNET
 // Antigravity 组额外成员（2026-12-26 机主要求）：小妈/CST 上带 -YINNET 后缀的节点
 // （经 YINNET 落地的那批）也加进 Antigravity 专线组
-const agExtraNames = dedup([...ownBySub.PANSTAR, ...ownBySub.CST].filter(n => n.endsWith('-YINNET')))
+// 2026-12-30 机主要求：小妈/CST 上带 -Joysol 后缀的中转节点（经 Joysol 落地）同样加入
+const agExtraNames = dedup([...ownBySub.PANSTAR, ...ownBySub.CST].filter(n => n.endsWith('-YINNET') || n.endsWith('-Joysol')))
 // 油管克隆版自建美国成员：YINNET + Panstar（2026-12-24 机主要求把小妈节点加回油管组；
 // Dedirock 仍排除在外，Antigravity 组仍只含 YINNET 不变）
 const ytUsNames = dedup([...ownBySub.YINNET, ...ownBySub.PANSTAR, ...ownBySub.CST])
