@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2026-12-30 · 脚本版本 2026-12-30.1
+- 新增 Joysol 圣何塞纯落地机（`204.202.11.173:53214`，SS-2022 `2022-blake3-aes-128-gcm`）接入：`landings` 新增静态落地「链式落地-Joysol」（`dialer-proxy: 全球手动`，密码经 `$arguments.ssJoysolPassword` 传入），自动加入「我的链式」组且不进普通节点池；置顶规则补上 `IP-CIDR,204.202.11.173/32,默认代理,no-resolve`。
+
 ## 2026-12-26 · 脚本版本 2026-12-26.3
 - 新增小报告广告域名拦截（机主要求）：`rule-providers.xiaobaogao`（http/domain/text，https://bufanche.com/xiaobaogao/rules/clash.txt，interval 86400）+ `RULE-SET,xiaobaogao,REJECT` 置于 rules 最前。
 - 2026-12-26.2：Antigravity 组加入 Panstar/CST 代 YINNET 节点（-YINNET 后缀）。

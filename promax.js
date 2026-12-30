@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-26.3'
+yaml['x-promax-script-version'] = '2026-12-30.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -22,7 +22,7 @@ let nodes = await produceArtifact({
   produceType: 'internal'
 })
 // 五个 SS 只作链式落地，不进普通节点池（名字 = 五台面板的 SS 节点名，2026-11-28 统一命名）
-nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS|日本大阪-Oracle-SS|新加坡-AWS-SS|日本东京-AWS-SS|美国LA-Panstar-SS|美国LA-CST-SS/.test(p.name))
+nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS|日本大阪-Oracle-SS|新加坡-AWS-SS|日本东京-AWS-SS|美国LA-Panstar-SS|美国LA-CST-SS|美国SJ-Joysol-SS/.test(p.name))
 // 2b) CDN 节点入口换 CF 优选地址（机主要求：亚洲/美国 CDN 节点都加优选）。
 //     优选地址由 CFST 发布到 cfdata-results 的 results/ip.txt（格式 IP:8443 或域名:端口），
 //     与 5 个自建订阅上的 cfdata-replace.js 共用同一缓存键 cfdata_best_host_v2（30 分钟刷新，
@@ -141,6 +141,7 @@ const landings = [
   { name: '链式落地-Oracle', type: 'ss', server: 'jp.kirochan.bond', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssOraclePassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-AWS新加坡', type: 'ss', server: 'sg.kirochan.bond', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssAwsSgPassword, udp: true, 'dialer-proxy': '全球手动' },
   { name: '链式落地-AWS东京', type: 'ss', server: 'tk.kirochan.bond', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssAwsTkPassword, udp: true, 'dialer-proxy': '全球手动' },
+  ...(A.ssJoysolPassword ? [{ name: '链式落地-Joysol', type: 'ss', server: '204.202.11.173', port: 53214, cipher: '2022-blake3-aes-128-gcm', password: A.ssJoysolPassword, udp: true, 'dialer-proxy': '全球手动' }] : []),
   { name: '链式落地-UR', type: 'http', server: A.urServer, port: A.urPort || 7149, tls: true, 'dialer-proxy': '全球手动' }
 ]
 yaml.proxies = [...nodes, ...landings]
@@ -508,6 +509,7 @@ const myRules = [
   'IP-CIDR,216.36.125.61/32,默认代理,no-resolve',
   'IP-CIDR,54.179.84.253/32,默认代理,no-resolve',
   'IP-CIDR,52.192.88.208/32,默认代理,no-resolve',
+  'IP-CIDR,204.202.11.173/32,默认代理,no-resolve',
   // 甲骨文 IP 改钉「甲骨文专线」（日本节点）而非默认代理：SSH 与 VNC 都走日本出口，
   // 不用为了连甲骨文去切默认代理组、影响其他流量（2026-12-10 机主要求）。
   // 2026-12-11 迁移到 Ubuntu 4C/24G 新机 129.225.164.33 并钉专线；老机已退役，旧 IP 钉已删。
