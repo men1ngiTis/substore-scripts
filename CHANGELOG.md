@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2027-01-01 · 脚本版本 2027-01-01.1
+- 新增 Lain.sh 日本 Connect+（187.5.4.20，lain/lcdn.woshishabi.cv）自建机接入：订阅 `LAIN` 已在 Sub-Store 并加入 `clash`/`zijian` 组合；`promax.js` 的 `ownBySub` 循环加 `LAIN`，其节点（Reality/HY2/CDN/WS）并入「自建亚洲」；`日本东京-Lain-SS` 按其余 SS 同规则过滤出普通节点池；`cdnDomains` 加 `lcdn.woshishabi.cv` 走 CF 优选；订阅信息组补 `LAIN: 'Lain日本'` 与套餐流量 500 GiB。
+
 ## 2026-12-30 · 脚本版本 2026-12-30.2
 - Antigravity 组加入小妈/CST 的 -Joysol 中转节点（机主要求，像 CST 的 -YINNET 那样）：`agExtraNames` 过滤后缀由仅 `-YINNET` 扩为 `-YINNET` 或 `-Joysol`，小妈/CST 上 9444/9443 两个经 Joysol 落地的中转入站随订阅进组。
 

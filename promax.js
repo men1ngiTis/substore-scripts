@@ -8,7 +8,7 @@ if (!A.ssOldPassword || !A.ssYinnetPassword || !A.ssOraclePassword || !A.ssAwsSg
   throw new Error('promax 脚本缺少 $arguments：需要 ssOldPassword / ssYinnetPassword / ssOraclePassword / ssAwsSgPassword / ssAwsTkPassword / urServer')
 }
 const yaml = ProxyUtils.yaml.safeLoad($content ?? $files[0])
-yaml['x-promax-script-version'] = '2026-12-30.2'
+yaml['x-promax-script-version'] = '2027-01-01.1'
 
 // 1) 删底板自带监听器（含一个用公开默认密码的 SS 入站）
 delete yaml.listeners
@@ -22,7 +22,7 @@ let nodes = await produceArtifact({
   produceType: 'internal'
 })
 // 五个 SS 只作链式落地，不进普通节点池（名字 = 五台面板的 SS 节点名，2026-11-28 统一命名）
-nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS|日本大阪-Oracle-SS|新加坡-AWS-SS|日本东京-AWS-SS|美国LA-Panstar-SS|美国LA-CST-SS|美国SJ-Joysol-SS/.test(p.name))
+nodes = nodes.filter(p => !/美国LA-Dedirock-SS|美国LA-YINNET-SS|日本大阪-Oracle-SS|新加坡-AWS-SS|日本东京-AWS-SS|美国LA-Panstar-SS|美国LA-CST-SS|美国SJ-Joysol-SS|日本东京-Lain-SS/.test(p.name))
 // 2b) CDN 节点入口换 CF 优选地址（机主要求：亚洲/美国 CDN 节点都加优选）。
 //     优选地址由 CFST 发布到 cfdata-results 的 results/ip.txt（格式 IP:8443 或域名:端口），
 //     与 5 个自建订阅上的 cfdata-replace.js 共用同一缓存键 cfdata_best_host_v2（30 分钟刷新，
@@ -36,7 +36,8 @@ const cdnDomains = new Set([
   'jcdn.kirochan.bond', // 甲骨文大阪（已从被阻断的 .cyou 迁至 .bond）
   'sgcdn.kirochan.bond', 'tkcdn.kirochan.bond', // AWS 新加坡/东京
   'pcdn.291855406.xyz', // Panstar
-  'ccdn.woshishabi.cv' // CST
+  'ccdn.woshishabi.cv', // CST
+  'lcdn.woshishabi.cv' // Lain 东京
 ])
 const cfCacheKey = 'cfdata_best_host_v2'
 const cfCacheTtl = 30 * 60 * 1000
@@ -164,7 +165,7 @@ yaml['proxy-groups'] ??= []
 const groups = yaml['proxy-groups']
 // 自建节点名单：按订阅逐个取节点名，再与节点池求交集（SS 已被过滤掉，不会混进来）
 const ownBySub = {}
-for (const sub of ['LA1', 'YINNET', 'ORACLE', 'AWSSG', 'AWSTK', 'PANSTAR', 'CST']) {
+for (const sub of ['LA1', 'YINNET', 'ORACLE', 'AWSSG', 'AWSTK', 'PANSTAR', 'CST', 'LAIN']) {
   const names = []
   const subNodes = await produceArtifact({
     type: 'subscription',
@@ -179,7 +180,7 @@ for (const sub of ['LA1', 'YINNET', 'ORACLE', 'AWSSG', 'AWSTK', 'PANSTAR', 'CST'
   ownBySub[sub] = names
 }
 const dedup = arr => [...new Set(arr)]
-const asiaNames = dedup([...ownBySub.ORACLE, ...ownBySub.AWSSG, ...ownBySub.AWSTK])
+const asiaNames = dedup([...ownBySub.ORACLE, ...ownBySub.AWSSG, ...ownBySub.AWSTK, ...ownBySub.LAIN])
 const usNames = dedup([...ownBySub.LA1, ...ownBySub.YINNET, ...ownBySub.PANSTAR, ...ownBySub.CST])
 const yinnetNames = ownBySub.YINNET
 // Antigravity 组额外成员（2026-12-26 机主要求）：小妈/CST 上带 -YINNET 后缀的节点
@@ -381,7 +382,7 @@ if (yinnetNames.length && !groups.some(g => g.name === 'Antigravity')) {
 //     并给全部 include-all 组补 exclude-filter 排除 ℹ️，防它们混进地区组 / 全球手动被误选。
 //     拉不到某个订阅就跳过它，不影响主配置。
 const infoRe = /剩余|到期|重置|流量|套餐|距离|官网|过期|续费/
-const subDisplay = { LA1: '美国Dedirock', YINNET: 'YINNET美国', ORACLE: 'ORACLE大阪', AWSSG: 'AWS新加坡', AWSTK: 'AWS东京', PANSTAR: 'Panstar美国', CST: 'CST美国', XTCLOUD: 'XT云', 69: '69云', XJCY: '星际穿越' }
+const subDisplay = { LA1: '美国Dedirock', YINNET: 'YINNET美国', ORACLE: 'ORACLE大阪', AWSSG: 'AWS新加坡', AWSTK: 'AWS东京', PANSTAR: 'Panstar美国', CST: 'CST美国', LAIN: 'Lain日本', XTCLOUD: 'XT云', 69: '69云', XJCY: '星际穿越' }
 const subUrls = (A.subUrls && typeof A.subUrls === 'object') ? A.subUrls : {}
 const fmtGB = b => {
   const g = b / 1073741824
@@ -418,7 +419,7 @@ for (const [sub, url] of Object.entries(subUrls)) {
       const used = get('upload') + get('download'), expire = get('expire')
       // 面板订阅头里的 total 恒为 0（客户端没设配额），但机器套餐本身有月流量限额，
       // 按套餐填（单位 GiB）：Dedirock 2048 / YINNET 1000 / 甲骨文 10240（10TB）/ AWS 两台各 2048
-      const planGiB = { LA1: 2048, YINNET: 1000, ORACLE: 10240, AWSSG: 2048, AWSTK: 2048, PANSTAR: 512, CST: 1024 }
+      const planGiB = { LA1: 2048, YINNET: 1000, ORACLE: 10240, AWSSG: 2048, AWSTK: 2048, PANSTAR: 512, CST: 1024, LAIN: 500 }
       const total = get('total') > 0 ? get('total') : (planGiB[sub] || 0) * 1073741824
       if (!ui) continue
       const carrierName = (typeof ownBySub !== 'undefined' && ownBySub[sub] && ownBySub[sub][0]) || null
